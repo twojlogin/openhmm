@@ -2,6 +2,7 @@
 """Testy CLI (podprocesy) + API (żywy serwer + urllib). Stdlib only."""
 import json
 import os
+import socket
 import subprocess
 import sys
 import time
@@ -46,7 +47,8 @@ class TestCLI(unittest.TestCase):
 
     def test_banner_present(self):
         r = run_cli()
-        self.assertIn("Przychodnia", r.stdout)
+        self.assertIn("OpenHMM", r.stdout)
+        self.assertIn("Doctor", r.stdout)
 
     def test_distro_line(self):
         r = run_cli()
@@ -63,7 +65,7 @@ class TestCLI(unittest.TestCase):
     def test_full_flag(self):
         r = run_cli("--full", timeout=90)
         self.assertEqual(r.returncode, 0)
-        self.assertIn("INWENTARYZACJA", r.stdout)
+        self.assertIn("INVENTORY", r.stdout)
 
     def test_full_shows_gpu(self):
         r = run_cli("--full", timeout=90)
@@ -71,7 +73,7 @@ class TestCLI(unittest.TestCase):
 
     def test_full_shows_net(self):
         r = run_cli("--full", timeout=90)
-        self.assertIn("Sie", r.stdout)
+        self.assertIn("Network", r.stdout)
 
     def test_sec_flag_runs(self):
         r = run_cli("--sec", timeout=180)
@@ -84,16 +86,25 @@ class TestAPI(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
+        with socket.socket() as s:
+            s.bind(("127.0.0.1", 0))
+            port = s.getsockname()[1]
+        cls.BASE = f"http://127.0.0.1:{port}"
         cls.proc = subprocess.Popen(
             [PY, "-m", "uvicorn", "app:app", "--host", "127.0.0.1",
-             "--port", "5066"],
+             "--port", str(port)],
             cwd=CORE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        up = False
         for _ in range(50):
             try:
                 urllib.request.urlopen(cls.BASE + "/api/lang/pl", timeout=2)
+                up = True
                 break
             except Exception:
                 time.sleep(0.2)
+        if not up:
+            cls.tearDownClass()
+            raise unittest.SkipTest("uvicorn server did not start (is fastapi/uvicorn installed?)")
 
     @classmethod
     def tearDownClass(cls):

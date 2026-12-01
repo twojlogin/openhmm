@@ -2,46 +2,166 @@
   "ThinkPad T440p": {
     "hmm_pdf": "https://download.lenovo.com/ibmdl/pub/pc/pccbbs/mobiles_pdf/t440p_hmm_en_sp40a25362_01.pdf",
     "parts": {
-      "fan": {"fru": "04X3916", "desc_pl": "Wentylator z radiatorem (discrete)", "steps": ["Odłącz zasilacz i baterię", "Odkręć 2 śruby pokrywy RAM/HDD", "Zdejmij pokrywę", "Odłącz kabel wentylatora od płyty", "Odkręć 7 śrub radiatora w kolejności 7->1", "Podnieś radiator z wentylatorem"]},
-      "keyboard_backlight": {"fru": "04X0139", "desc_pl": "Klawiatura podświetlana PL", "steps": ["Wyłącz laptop, wyjmij baterię", "Odkręć 2 śruby klawiatury od spodu (ikonka klawiatury)", "Podważ klawiaturę od góry, odepnij taśmę ZIF", "Załóż nową, zapnij taśmę"]},
-      "display_ips": {"fru": "04X0592", "desc_pl": "Matryca 14\" HD+ IPS 1600x900", "steps": ["Zdejmij ramkę (bezel) zaczynając od dołu", "Odkręć 4 śruby matrycy", "Odepnij kabel LVDS/eDP", "Przełóż zawiasy i kamerę"]},
-      "battery_9cell": {"fru": "45N1161", "desc_pl": "Bateria 9-cell 99Wh", "steps": ["Przesuń oba zatrzaski, wysuń baterię"]},
-      "bottom_cover": {"fru": "04X3908", "desc_pl": "Dolna pokrywa serwisowa", "steps": ["Odkręć 2 śruby, zsuń pokrywę"]},
-      "trackpoint_caps": {"fru": "04X5396", "desc_pl": "Nakładki TrackPoint (soft dome)", "steps": ["Ściągnij starą, nałóż nową"]}
+      "fan": {
+        "fru": "04X3916",
+        "desc_pl": "Wentylator z radiatorem (discrete)",
+        "desc_en": "Fan with heatsink (discrete)",
+        "steps": ["Odłącz zasilacz i baterię", "Odkręć 2 śruby pokrywy RAM/HDD", "Zdejmij pokrywę", "Odłącz kabel wentylatora od płyty", "Odkręć 7 śrub radiatora w kolejności 7->1", "Podnieś radiator z wentylatorem"],
+        "steps_en": ["Disconnect AC adapter and battery", "Remove 2 screws from the RAM/HDD cover", "Remove the cover", "Disconnect the fan cable from the motherboard", "Loosen 7 heatsink screws in order 7->1", "Lift the heatsink with the fan"]
+      },
+      "keyboard_backlight": {
+        "fru": "04X0139",
+        "desc_pl": "Klawiatura podświetlana PL",
+        "desc_en": "Backlit keyboard (PL layout)",
+        "steps": ["Wyłącz laptop, wyjmij baterię", "Odkręć 2 śruby klawiatury od spodu (ikonka klawiatury)", "Podważ klawiaturę od góry, odepnij taśmę ZIF", "Załóż nową, zapnij taśmę"],
+        "steps_en": ["Power off the laptop and remove the battery", "Loosen 2 keyboard screws from the bottom (keyboard icon)", "Pry the keyboard up from the top and disconnect the ZIF ribbon", "Install the new keyboard and reconnect the ribbon"]
+      },
+      "display_ips": {
+        "fru": "04X0592",
+        "desc_pl": "Matryca 14\" HD+ IPS 1600x900",
+        "desc_en": "14\" HD+ IPS panel 1600x900",
+        "steps": ["Zdejmij ramkę (bezel) zaczynając od dołu", "Odkręć 4 śruby matrycy", "Odepnij kabel LVDS/eDP", "Przełóż zawiasy i kamerę"],
+        "steps_en": ["Remove the bezel starting from the bottom", "Remove 4 panel screws", "Disconnect the LVDS/eDP cable", "Transfer hinges and camera"]
+      },
+      "battery_9cell": {
+        "fru": "45N1161",
+        "desc_pl": "Bateria 9-cell 99Wh",
+        "desc_en": "9-cell 99Wh battery",
+        "steps": ["Przesuń oba zatrzaski, wysuń baterię"],
+        "steps_en": ["Slide both latches and remove the battery"]
+      },
+      "bottom_cover": {
+        "fru": "04X3908",
+        "desc_pl": "Dolna pokrywa serwisowa",
+        "desc_en": "Bottom service cover",
+        "steps": ["Odkręć 2 śruby, zsuń pokrywę"],
+        "steps_en": ["Loosen 2 screws and slide off the cover"]
+      },
+      "trackpoint_caps": {
+        "fru": "04X5396",
+        "desc_pl": "Nakładki TrackPoint (soft dome)",
+        "desc_en": "TrackPoint caps (soft dome)",
+        "steps": ["Ściągnij starą, nałóż nową"],
+        "steps_en": ["Pull off the old cap and press on the new one"]
+      }
     }
   },
   "ThinkPad T480": {
     "hmm_pdf": "https://download.lenovo.com/ibmdl/pub/pc/pccbbs/mobiles_pdf/t480_hmm_en_sp40m05219_02.pdf",
     "parts": {
-      "battery_internal": {"fru": "01AV489", "desc_pl": "Bateria wewnętrzna 24Wh", "steps": ["Wyłącz, odepnij zasilacz", "Odkręć 8 śrub spodu (Torx)", "Podważ spód kostką", "Odepnij złącze baterii wewnętrznej", "Odkręć 2 śruby baterii"]},
-      "battery_external": {"fru": "01AV490", "desc_pl": "Bateria zewnętrzna 24Wh PowerBridge", "steps": ["Przesuń zatrzask, wysuń"]},
-      "fan": {"fru": "01YR457", "desc_pl": "Wentylator + radiator", "steps": ["Zdejmij spód", "Odepnij baterie", "Odepnij kabel wentylatora", "Odkręć radiator 4 śruby"]},
-      "display_fhd": {"fru": "01YR500", "desc_pl": "Matryca 14\" FHD IPS", "steps": ["Zdejmij bezel", "Odkręć 4 śruby", "Odepnij eDP"]},
-      "keyboard_backlight": {"fru": "01YP300", "desc_pl": "Klawiatura podświetlana", "steps": ["Zdejmij spód", "Odepnij baterie", "Odkręć 6 śrub klawiatury od środka", "Wypchnij klawiaturę od wewnątrz"]}
+      "battery_internal": {
+        "fru": "01AV489",
+        "desc_pl": "Bateria wewnętrzna 24Wh",
+        "desc_en": "Internal 24Wh battery",
+        "steps": ["Wyłącz, odepnij zasilacz", "Odkręć 8 śrub spodu (Torx)", "Podważ spód kostką", "Odepnij złącze baterii wewnętrznej", "Odkręć 2 śruby baterii"],
+        "steps_en": ["Power off and disconnect the AC adapter", "Remove 8 bottom screws (Torx)", "Pry open the bottom cover with a spudger", "Disconnect the internal battery connector", "Remove 2 battery screws"]
+      },
+      "battery_external": {
+        "fru": "01AV490",
+        "desc_pl": "Bateria zewnętrzna 24Wh PowerBridge",
+        "desc_en": "External 24Wh PowerBridge battery",
+        "steps": ["Przesuń zatrzask, wysuń"],
+        "steps_en": ["Slide the latch and remove the battery"]
+      },
+      "fan": {
+        "fru": "01YR457",
+        "desc_pl": "Wentylator + radiator",
+        "desc_en": "Fan + heatsink",
+        "steps": ["Zdejmij spód", "Odepnij baterie", "Odepnij kabel wentylatora", "Odkręć radiator 4 śruby"],
+        "steps_en": ["Remove the bottom cover", "Disconnect both batteries", "Disconnect the fan cable", "Remove 4 heatsink screws"]
+      },
+      "display_fhd": {
+        "fru": "01YR500",
+        "desc_pl": "Matryca 14\" FHD IPS",
+        "desc_en": "14\" FHD IPS panel",
+        "steps": ["Zdejmij bezel", "Odkręć 4 śruby", "Odepnij eDP"],
+        "steps_en": ["Remove the bezel", "Remove 4 screws", "Disconnect the eDP cable"]
+      },
+      "keyboard_backlight": {
+        "fru": "01YP300",
+        "desc_pl": "Klawiatura podświetlana",
+        "desc_en": "Backlit keyboard",
+        "steps": ["Zdejmij spód", "Odepnij baterie", "Odkręć 6 śrub klawiatury od środka", "Wypchnij klawiaturę od wewnątrz"],
+        "steps_en": ["Remove the bottom cover", "Disconnect both batteries", "Remove 6 keyboard screws from the inside", "Push the keyboard out from the inside"]
+      }
     }
   },
   "ThinkPad T14 Gen 1": {
     "hmm_pdf": "https://download.lenovo.com/ibmdl/pub/pc/pccbbs/mobiles_pdf/t14_gen1_hmm_en.pdf",
     "parts": {
-      "battery": {"fru": "5B10W139", "desc_pl": "Bateria 50Wh", "steps": ["Odkręć spód 7 śrub", "Odepnij złącze baterii", "Odkręć 3 śruby baterii"]},
-      "fan": {"fru": "5H40S199", "desc_pl": "Wentylator", "steps": ["Zdejmij spód", "Odepnij baterię", "Odepnij kabel wentylatora", "Odkręć 4 śruby"]},
-      "ssd_heatsink": {"fru": "5H40S200", "desc_pl": "Radiator SSD M.2", "steps": ["Zdejmij spód", "Odkręć 1 śrubę radiatora SSD"]}
+      "battery": {
+        "fru": "5B10W139",
+        "desc_pl": "Bateria 50Wh",
+        "desc_en": "50Wh battery",
+        "steps": ["Odkręć spód 7 śrub", "Odepnij złącze baterii", "Odkręć 3 śruby baterii"],
+        "steps_en": ["Remove 7 bottom cover screws", "Disconnect the battery connector", "Remove 3 battery screws"]
+      },
+      "fan": {
+        "fru": "5H40S199",
+        "desc_pl": "Wentylator",
+        "desc_en": "Fan",
+        "steps": ["Zdejmij spód", "Odepnij baterię", "Odepnij kabel wentylatora", "Odkręć 4 śruby"],
+        "steps_en": ["Remove the bottom cover", "Disconnect the battery", "Disconnect the fan cable", "Remove 4 screws"]
+      },
+      "ssd_heatsink": {
+        "fru": "5H40S200",
+        "desc_pl": "Radiator SSD M.2",
+        "desc_en": "M.2 SSD heatsink",
+        "steps": ["Zdejmij spód", "Odkręć 1 śrubę radiatora SSD"],
+        "steps_en": ["Remove the bottom cover", "Remove 1 SSD heatsink screw"]
+      }
     }
   },
   "ThinkPad X1 Carbon Gen 6": {
     "hmm_pdf": "https://download.lenovo.com/ibmdl/pub/pc/pccbbs/mobiles_pdf/x1_carbon_gen6_hmm_en.pdf",
     "parts": {
-      "battery": {"fru": "01AV430", "desc_pl": "Bateria 57Wh", "steps": ["Odkręć 5 śrub spodu", "Odepnij baterię", "Odkręć 6 śrub baterii"]},
-      "fan_left": {"fru": "01YR433", "desc_pl": "Wentylator lewy", "steps": ["Zdejmij spód", "Odepnij baterię", "Odepnij kabel", "Odkręć 4 śruby"]},
-      "display_wqhd": {"fru": "01YN159", "desc_pl": "Matryca 14\" WQHD", "steps": ["Serwis tylko cały top cover — matryca klejona, ostrożnie z kablem eDP i antenami"]}
+      "battery": {
+        "fru": "01AV430",
+        "desc_pl": "Bateria 57Wh",
+        "desc_en": "57Wh battery",
+        "steps": ["Odkręć 5 śrub spodu", "Odepnij baterię", "Odkręć 6 śrub baterii"],
+        "steps_en": ["Remove 5 bottom cover screws", "Disconnect the battery", "Remove 6 battery screws"]
+      },
+      "fan_left": {
+        "fru": "01YR433",
+        "desc_pl": "Wentylator lewy",
+        "desc_en": "Left fan",
+        "steps": ["Zdejmij spód", "Odepnij baterię", "Odepnij kabel", "Odkręć 4 śruby"],
+        "steps_en": ["Remove the bottom cover", "Disconnect the battery", "Disconnect the cable", "Remove 4 screws"]
+      },
+      "display_wqhd": {
+        "fru": "01YN159",
+        "desc_pl": "Matryca 14\" WQHD",
+        "desc_en": "14\" WQHD panel",
+        "steps": ["Serwis tylko cały top cover — matryca klejona, ostrożnie z kablem eDP i antenami"],
+        "steps_en": ["Service as full top cover assembly only — the panel is glued; be careful with the eDP cable and antennas"]
+      }
     }
   },
   "ThinkPad X230": {
     "hmm_pdf": "https://download.lenovo.com/ibmdl/pub/pc/pccbbs/mobiles_pdf/x230_hmm_en_0b48666_01.pdf",
     "parts": {
-      "keyboard_classic": {"fru": "04W1300", "desc_pl": "Klawiatura klasyczna 7-rzędowa", "steps": ["Odkręć 2 śruby od spodu", "Podważ, odepnij taśmę"]},
-      "fan": {"fru": "04W3262", "desc_pl": "Wentylator", "steps": ["Zdejmij klawiaturę i palmrest", "Odepnij kabel", "Odkręć 3 śruby radiatora"]},
-      "display_ips": {"fru": "04W3917", "desc_pl": "Matryca 12.5\" IPS", "steps": ["Zdejmij bezel", "Odkręć 4 śruby", "Odepnij LVDS"]}
+      "keyboard_classic": {
+        "fru": "04W1300",
+        "desc_pl": "Klawiatura klasyczna 7-rzędowa",
+        "desc_en": "Classic 7-row keyboard",
+        "steps": ["Odkręć 2 śruby od spodu", "Podważ, odepnij taśmę"],
+        "steps_en": ["Loosen 2 screws from the bottom", "Pry up and disconnect the ribbon"]
+      },
+      "fan": {
+        "fru": "04W3262",
+        "desc_pl": "Wentylator",
+        "desc_en": "Fan",
+        "steps": ["Zdejmij klawiaturę i palmrest", "Odepnij kabel", "Odkręć 3 śruby radiatora"],
+        "steps_en": ["Remove the keyboard and palm rest", "Disconnect the cable", "Remove 3 heatsink screws"]
+      },
+      "display_ips": {
+        "fru": "04W3917",
+        "desc_pl": "Matryca 12.5\" IPS",
+        "desc_en": "12.5\" IPS panel",
+        "steps": ["Zdejmij bezel", "Odkręć 4 śruby", "Odepnij LVDS"],
+        "steps_en": ["Remove the bezel", "Remove 4 screws", "Disconnect the LVDS cable"]
+      }
     }
   }
 }

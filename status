@@ -1,5 +1,5 @@
 #!/bin/bash
-# status — CLI dla laika. Sam stawia venv i leci po polsku (lub --lang en).
+# status — CLI for humans. Bootstraps venv and runs in English by default (--lang pl available).
 set -e
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 # shellcheck disable=SC1091

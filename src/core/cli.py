@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""openhmm CLI — szybki odczyt sprzętu w terminalu. PL domyślnie, --lang en."""
+"""openhmm CLI — quick hardware readout in the terminal. English by default, --lang pl available."""
 import argparse, json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import sys_reader
@@ -24,14 +24,14 @@ def max_cpu_temp(sensors):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--lang", default="pl", choices=["pl", "en"])
+    ap.add_argument("--lang", default="en", choices=["pl", "en"])
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--sec", action="store_true",
-                    help="Dołącz read-only raporty security-rocket (preflight/system/report). Nic nie zmienia w systemie.")
+                    help="Include read-only security-rocket reports (preflight/system/report). Does not modify the system.")
     ap.add_argument("--full", action="store_true",
-                    help="Pełna inwentaryzacja sprzętu (GPU/dyski/RAM/sieć/USB/monitory/audio/DMI).")
+                    help="Full hardware inventory (GPU/disks/RAM/network/USB/displays/audio/DMI).")
     ap.add_argument("--check", action="store_true",
-                    help="Tryb skryptowy: jednolinijkowy werdykt + exit code (0=ok, 1=warn, 2=crit).")
+                    help="Script mode: one-line verdict + exit code (0=ok, 1=warn, 2=crit).")
     a = ap.parse_args()
     L = load_lang(a.lang)
     import distro as _distro
@@ -42,11 +42,11 @@ def main():
     d["distro"] = di
     m = d["machine"]
 
-    sup = L.get("supported", "wspierany") if m["supported"] else L.get("unsupported", "niewspierany")
+    sup = L.get("supported", "supported") if m["supported"] else L.get("unsupported", "unsupported")
     print(f"{m['vendor']} -> {m['model']} [{m['product_code']}] {sup}")
     print(f"BIOS {m['bios_version']} ({m['bios_date']})")
     print(f"CPU: {d['cpu']['model']} ({d['cpu']['cores']}C/{d['cpu']['threads']}T)")
-    print(f"\n-- {L.get('sensors', 'Temperatury')} --")
+    print(f"\n-- {L.get('sensors', 'Temperatures')} --")
     for name, s in d["sensors"].items():
         for lbl, val in s["temperatures"].items():
             print(f"  {name}/{lbl}: {val}C")
@@ -59,7 +59,7 @@ def main():
         print()
 
     fan = d["fan"]
-    print(f"\n-- {L.get('fan', 'Wentylator')}: {L.get('level','Poziom')}={fan['level']} {L.get('speed','Obroty')}={fan['speed']} RPM")
+    print(f"\n-- {L.get('fan', 'Fan')}: {L.get('level','Level')}={fan['level']} {L.get('speed','Speed')}={fan['speed']} RPM")
     print(L.get("fan_ok", "OK") if fan["enabled"] else L.get("fan_warn", "WARN"))
     h = sys_reader.assess_health(d)
     tmax_h = h["temp"]["max"]
@@ -71,37 +71,40 @@ def main():
     if a.check:
         print(f"CHECK: {h['overall']}")
         raise SystemExit({"ok": 0, "warn": 1, "crit": 2, "unknown": 3}[h["overall"]])
-    print(f"\n-- {L.get('battery', 'Bateria')} --")
+    print(f"\n-- {L.get('battery', 'Battery')} --")
     for bn, bi in d["battery"].items():
         print(f"  {bn}: {bi.get('capacity','?')}% status={bi.get('status','?')}")
     if a.sec:
         import sec_bridge
-        print(f"\n-- {L.get('tab_security', 'Bezpieczeństwo')} (read-only, security-rocket) --")
+        print(f"\n-- {L.get('tab_security', 'Security')} (read-only, security-rocket) --")
         for key, res in sec_bridge.run_all().items():
-            mark = "✅" if res["ok"] else "⚠️"
+            if res.get("status") == "not_configured":
+                mark = "ℹ️"
+            else:
+                mark = "✅" if res["ok"] else "⚠️"
             print(f"\n[{mark} {key}]")
             print(res["output"][:3000])
         d["security_note"] = "read-only bridge; modifying scripts are blocked"
     if a.full:
         inv = sys_reader.get_inventory()
         d["inventory"] = inv
-        print(f"\n-- INWENTARYZACJA --")
-        print(f"DMI: {inv['dmi']['sys_vendor']} {inv['dmi']['product_name']} | płyta: {inv['dmi']['board_name']} | BIOS: {inv['dmi']['bios_version']}")
+        print(f"\n-- INVENTORY --")
+        print(f"DMI: {inv['dmi']['sys_vendor']} {inv['dmi']['product_name']} | board: {inv['dmi']['board_name']} | BIOS: {inv['dmi']['bios_version']}")
         print("GPU:")
         for g in inv["pci"]["gpu"]:
             print(f"  {g}")
-        print("Dyski:")
+        print("Disks:")
         for disk in inv["disks"]:
             if isinstance(disk, dict) and "name" in disk:
                 print(f"  {disk['name']}: {disk.get('size','?')} {disk.get('model','?')} [{disk.get('type','?')}]")
-        print(f"RAM: {inv['ram'].get('mem_total','?')} (metoda: {inv['ram'].get('method','?')})")
-        print("Sieć:")
+        print(f"RAM: {inv['ram'].get('mem_total','?')} (method: {inv['ram'].get('method','?')})")
+        print("Network:")
         for name, ni in inv["net"].items():
-            print(f"  {name}: {ni['state']} {ni['driver']} {','.join(ni['ipv4']) or 'brak IP'}")
-        print(f"USB: {len(inv['usb'])} urządzeń")
+            print(f"  {name}: {ni['state']} {ni['driver']} {','.join(ni['ipv4']) or 'no IP'}")
+        print(f"USB: {len(inv['usb'])} devices")
         for u in inv["usb"][:12]:
             print(f"  {u}")
-        print(f"Ekran: {inv['displays']['lid']} | docked={inv['displays']['docked']}")
+        print(f"Display: {inv['displays']['lid']} | docked={inv['displays']['docked']}")
         for c in inv["displays"]["connected"]:
             print(f"  {c}")
         print("Audio:")

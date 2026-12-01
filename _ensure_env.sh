@@ -1,6 +1,6 @@
 #!/bin/bash
-# _ensure_env.sh — wspólny bootstrap OpenHMM. Sourcing, nie uruchamianie directly.
-# Sprawdza pythona >=3.10, stawia .venv, instaluje requirements. Idempotentny.
+# _ensure_env.sh — shared OpenHMM bootstrap. Source this file, do not run it directly.
+# Checks for python >=3.10, creates .venv, installs requirements. Idempotent.
 set -e
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
@@ -11,7 +11,7 @@ need_python() {
 }
 
 if need_python; then
-  echo "[*] Brak python3>=3.10, próbuję doinstalować..."
+  echo "[*] python3>=3.10 not found, trying to install..."
   if command -v apt >/dev/null 2>&1; then
     sudo apt update && sudo apt install -y python3 python3-pip python3-venv
   elif command -v dnf >/dev/null 2>&1; then
@@ -27,20 +27,20 @@ if need_python; then
   elif command -v xbps-install >/dev/null 2>&1; then
     sudo xbps-install -y python3 pip
   else
-    echo "[!] Nie znam Twojego menedżera pakietów. Zainstaluj ręcznie Python>=3.10 + venv/pip i wróć."; exit 1
+    echo "[!] Unknown package manager. Install Python>=3.10 + venv/pip manually and try again."; exit 1
   fi
 fi
 
 if [ ! -x "$ROOT/.venv/bin/python" ]; then
-  echo "[*] Tworzę środowisko .venv..."
-  python3 -m venv "$ROOT/.venv" || { echo "[!] venv się nie utworzył — doinstaluj python3-venv"; exit 1; }
+  echo "[*] Creating .venv..."
+  python3 -m venv "$ROOT/.venv" || { echo "[!] Failed to create venv — install python3-venv and try again"; exit 1; }
 fi
 
 if [ -f "$ROOT/requirements.txt" ]; then
-  # instaluj tylko gdy brak fastapi/uvicorn albo requirements nowsze niż marker
+  # Install only when fastapi/uvicorn are missing or requirements are newer than marker
   MARK="$ROOT/.venv/.req_installed"
   if [ ! -f "$MARK" ] || [ "$ROOT/requirements.txt" -nt "$MARK" ] || ! "$ROOT/.venv/bin/python" -c "import fastapi, uvicorn" 2>/dev/null; then
-    echo "[*] Instaluję zależności..."
+    echo "[*] Installing dependencies..."
     "$ROOT/.venv/bin/pip" install -q --upgrade pip
     "$ROOT/.venv/bin/pip" install -q -r "$ROOT/requirements.txt"
     touch "$MARK"

@@ -1,12 +1,12 @@
 #!/bin/bash
-# dashboard — web dla laika. Sam stawia venv, wykrywa zajęty port.
+# dashboard — web UI for humans. Bootstraps venv, detects busy ports.
 #
-# PORT-HEADER (czyta to instalator/skrypty):
+# PORT-HEADER (read by installers/scripts):
 #   default_port=5066 ; port_range=5066-5076 ; bind=127.0.0.1
-#   Zasada: jeśli default zajęty przez NASZ dashboard (odpowiada /api/hardware
-#   z kluczem "machine") → kill starego i start na tym samym porcie.
-#   Jeśli zajęty przez OBCY proces → bierz następny wolny z zakresu i startuj tam.
-#   Nadpisanie: OPENHMM_PORT=XXXX ./dashboard
+#   Rule: if the default port is used by OUR dashboard (responds to /api/hardware
+#   with a "machine" key) → kill the old one and start on the same port.
+#   If it is used by a FOREIGN process → pick the next free port in range.
+#   Override: OPENHMM_PORT=XXXX ./dashboard
 set -e
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 # shellcheck disable=SC1091
@@ -16,18 +16,18 @@ BIND="127.0.0.1"
 WANT="${OPENHMM_PORT:-5066}"
 END_PORT=5076
 
-port_listening() { # $1=port → 0 jeśli coś słucha
+port_listening() { # $1=port → 0 if something is listening
   (command -v ss >/dev/null && ss -ltn 2>/dev/null | grep -qE "[:.]$1[[:space:]]") \
   || (exec 3<>/dev/tcp/127.0.0.1/"$1") 2>/dev/null
 }
 
-is_ours() { # $1=port → 0 jeśli to nasz OpenHMM (api odpowiada z "machine")
+is_ours() { # $1=port → 0 if this is our OpenHMM (API responds with "machine")
   local body
   body="$(curl -sm2 "http://127.0.0.1:$1/api/hardware" 2>/dev/null)" || return 1
   [[ "$body" == *'"machine"'* ]]
 }
 
-kill_ours() { # $1=port → zabij procesy uvicorn/openhmm trzymające port
+kill_ours() { # $1=port → kill uvicorn/openhmm processes holding the port
   local pids=""
   if command -v ss >/dev/null 2>&1; then
     pids="$(ss -ltnp 2>/dev/null | grep -E "[:.]$1[[:space:]]" | grep -oP 'pid=\K[0-9]+' | sort -u || true)"
@@ -39,9 +39,9 @@ kill_ours() { # $1=port → zabij procesy uvicorn/openhmm trzymające port
     pids="$(pgrep -f 'uvicorn.*app:app' || true)"
   fi
   for p in $pids; do
-    # zabij tylko jeśli to faktycznie nasz stack (uvicorn/openhmm), nie obcy serwer
+    # Kill only if it is actually our stack (uvicorn/openhmm), not a foreign server
     if tr '\0' ' ' < "/proc/$p/cmdline" 2>/dev/null | grep -qE 'uvicorn|openhmm|src.core.app|src/core/app'; then
-      echo "[*] Ubijam stary dashboard (pid $p) na porcie $1..."
+      echo "[*] Stopping old dashboard (pid $p) on port $1..."
       kill "$p" 2>/dev/null || true
     fi
   done
@@ -55,20 +55,20 @@ kill_ours() { # $1=port → zabij procesy uvicorn/openhmm trzymające port
 PORT="$WANT"
 if port_listening "$PORT"; then
   if is_ours "$PORT"; then
-    echo "[*] Port $PORT zajęty przez nasz dashboard — restartuję go."
-    kill_ours "$PORT" || { echo "[!] Nie udało się zwolnić $PORT"; exit 1; }
+    echo "[*] Port $PORT is used by our dashboard — restarting it."
+    kill_ours "$PORT" || { echo "[!] Failed to free $PORT"; exit 1; }
   else
-    echo "[*] Port $PORT zajęty przez obcy program — szukam wolnego..."
+    echo "[*] Port $PORT is used by another program — looking for a free one..."
     FOUND=""
     for p in $(seq "$WANT" "$END_PORT"); do
       if ! port_listening "$p"; then FOUND="$p"; break; fi
     done
-    if [ -z "$FOUND" ]; then echo "[!] Brak wolnego portu w $WANT-$END_PORT"; exit 1; fi
+    if [ -z "$FOUND" ]; then echo "[!] No free port in $WANT-$END_PORT"; exit 1; fi
     PORT="$FOUND"
-    echo "[*] Używam portu $PORT zamiast $WANT."
+    echo "[*] Using port $PORT instead of $WANT."
   fi
 fi
 
-echo "[*] Dashboard: http://$BIND:$PORT  (Ctrl+C żeby zatrzymać)"
+echo "[*] Dashboard: http://$BIND:$PORT  (Ctrl+C to stop)"
 cd "$ROOT/src/core"
 exec "$OPENHMM_PY" -m uvicorn app:app --host "$BIND" --port "$PORT"

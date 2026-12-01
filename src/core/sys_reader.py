@@ -45,10 +45,10 @@ THINKPAD_DMI_MAP = {
     "20CS": "ThinkPad T15 Gen 2", "20CT": "ThinkPad T15 Gen 2",
     "20CU": "ThinkPad T14 Gen 3", "20CV": "ThinkPad T14 Gen 3",
     # X-series
-    # UWAGA: kody 4-znakowe MUSZĄ być unikalne w całym słowniku — duplikat
-    # cicho nadpisuje wcześniejszy wpis (tu kiedyś X/Yoga zabijały T-series).
-    # Nie dopisuj kodu który już istnieje niżej/wyżej bez weryfikacji z PSREF.
-    # Podejrzane wpisy usunięto; TODO: uzupełnić z https://psref.lenovo.com
+    # NOTE: 4-char codes MUST be unique in the whole dict — a duplicate
+    # silently overwrites the earlier entry (X/Yoga once clobbered T-series here).
+    # Do not add a code that already exists without verifying against PSREF.
+    # Suspicious entries were removed; TODO: fill in from https://psref.lenovo.com
     "20AL": "ThinkPad X240",
     "20AO": "ThinkPad X240s",
     "20AP": "ThinkPad X250", "20AQ": "ThinkPad X250",
@@ -64,8 +64,8 @@ THINKPAD_DMI_MAP = {
     "20BB": "ThinkPad X1 Carbon Gen 6", "20BC": "ThinkPad X1 Carbon Gen 6",
     "20BD": "ThinkPad X1 Carbon Gen 7", "20BE": "ThinkPad X1 Carbon Gen 7",
     "20BI": "ThinkPad X1 Carbon Gen 9",
-    # Gen 8/10/11/12 i cała seria X1 Yoga miały tu kody kolidujące z T-series
-    # (20BF-20BO, 20C0-20CF) — usunięte, do uzupełnienia z PSREF.
+    # Gen 8/10/11/12 and the whole X1 Yoga series had codes colliding with T-series
+    # (20BF-20BO, 20C0-20CF) — removed, to be filled in from PSREF.
     # W/P-series (mobile workstations)
     "20D0": "ThinkPad W540", "20D1": "ThinkPad W540",
     "20D2": "ThinkPad W541", "20D3": "ThinkPad W541",
@@ -188,12 +188,12 @@ def scan_hardware_sensors() -> dict:
                 try:
                     with open(t_in, "r") as f:
                         val = int(f.read().strip()) / 1000.0
-                    # Kernel 7.x: thinkpad_acpi wystawia nieistniejące czujniki jako 0.
-                    # Działający laptop nigdy nie ma 0.0°C — to brak czujnika, nie dana.
+                    # Kernel 7.x: thinkpad_acpi reports non-existent sensors as 0.
+                    # A running laptop never reads 0.0°C — treat as missing sensor, not data.
                     if val == 0.0:
                         continue
                     temp_data[label] = round(val, 1)
-                    # Prawdziwe progi z kernela (zamiast zgadywanych 85/95).
+                    # Real thresholds from the kernel (instead of guessed 85/95).
                     lim = {}
                     for suffix, key in (("_crit", "crit"), ("_max", "max"),
                                         ("_emergency", "emergency")):
@@ -328,9 +328,9 @@ def get_memory_info() -> dict:
     return info
 
 def _run(argv: list, timeout: int = 8) -> str:
-    """Uruchom komendę BEZ shella (lista argv, stdin zamknięty).
-    Zwraca stdout (pusto gdy brak komendy / timeout / returncode != 0).
-    Żadnego shell=True — nazwa interfejsu czy model dysku nie wstrzyknie komendy."""
+    """Run a command WITHOUT a shell (argv list, stdin closed).
+    Returns stdout (empty on missing command / timeout / returncode != 0).
+    No shell=True — an interface name or disk model cannot inject commands."""
     import subprocess
     try:
         r = subprocess.run([str(a) for a in argv], capture_output=True,
@@ -343,8 +343,8 @@ def _run(argv: list, timeout: int = 8) -> str:
 
 
 def get_dmi_full(redact: bool = False) -> dict:
-    """Pełne DMI: serial, UUID, chassis, rodzina, płyta. (Serial/UUID tylko dla root lub gdy kernel udostępnia.)
-    redact=True maskuje serial/UUID — do API, żeby nie wyciekały przy forwardzie portu."""
+    """Full DMI: serial, UUID, chassis, family, board. (Serial/UUID only for root or when exposed by kernel.)
+    redact=True masks serial/UUID — for API responses to avoid leaking them over port forwards."""
     d = {
         "sys_vendor": read_dmi_file("/sys/class/dmi/id/sys_vendor"),
         "product_name": read_dmi_file("/sys/class/dmi/id/product_name"),
@@ -369,7 +369,7 @@ def get_dmi_full(redact: bool = False) -> dict:
 
 
 def get_pci_devices() -> dict:
-    """VGA/GPU, audio, sieć, reszta kontrolerów z lspci."""
+    """VGA/GPU, audio, network, and other controllers from lspci."""
     out = _run(["lspci", "-nn"])
     devs = {"gpu": [], "audio": [], "network": [], "other": []}
     if not out:
@@ -388,7 +388,7 @@ def get_pci_devices() -> dict:
 
 
 def get_disks() -> list:
-    """Dyski z lsblk (JSON gdy się da, tekstowo w fallbacku)."""
+    """Disks from lsblk (JSON when possible, text fallback)."""
     import json as _json
     out = _run(["lsblk", "-J", "-o", "NAME,SIZE,TYPE,MODEL,SERIAL,MOUNTPOINT"])
     if out:
@@ -401,7 +401,7 @@ def get_disks() -> list:
 
 
 def get_ram_sticks() -> dict:
-    """Kości RAM: dmidecode gdy root, inaczej podsumowanie z meminfo."""
+    """RAM sticks: dmidecode when root, otherwise a summary from meminfo."""
     import re as _re
     want = _re.compile(r"^\s*(Size|Type|Speed|Manufacturer|Part Number|Locator)\s*:")
     out = _run(["dmidecode", "-t", "memory"])
@@ -413,9 +413,9 @@ def get_ram_sticks() -> dict:
                 continue
             k, v = [x.strip() for x in line.split(":", 1)]
             if k == "Size":
-                # nowy slot: sfinalizuj poprzedni, pusty slot pomiń w całości
-                # (stary kod robił `continue` bez resetu cur — pola poprzedniej
-                # kości wyciekały do następnej)
+                # New slot: finalize the previous one, skip an empty slot entirely
+                # (old code did `continue` without resetting cur — previous stick's
+                # fields leaked into the next one)
                 if cur.get("Part Number") and not skip:
                     sticks.append(cur)
                 if v.startswith("No"):
@@ -434,12 +434,12 @@ def get_ram_sticks() -> dict:
     total = read_dmi_file("/proc/meminfo").splitlines()
     mem_total = next((l for l in total if l.startswith("MemTotal:")), "")
     return {"method": "meminfo-fallback",
-            "note": "dmidecode wymaga roota — pełne kości po: sudo dmidecode -t memory",
+            "note": "dmidecode requires root — full stick details: sudo dmidecode -t memory",
             "mem_total": mem_total}
 
 
 def get_net_ifaces() -> dict:
-    """Interfejsy sieciowe: stan, MAC, IP, prędkość."""
+    """Network interfaces: state, MAC, IP, speed."""
     ifaces = {}
     for path in glob.glob("/sys/class/net/*"):
         name = os.path.basename(path)
@@ -465,13 +465,13 @@ def get_net_ifaces() -> dict:
 
 
 def get_usb_devices() -> list:
-    """Urządzenia USB z lsusb."""
+    """USB devices from lsusb."""
     out = _run(["lsusb"])
     return out.splitlines() if out else []
 
 
 def get_displays() -> dict:
-    """Monitory z xrandr + stan klapy."""
+    """Displays from xrandr + lid state."""
     lid = ""
     for p in glob.glob("/proc/acpi/button/lid/*/state"):
         lid = read_dmi_file(p)
@@ -484,7 +484,7 @@ def get_displays() -> dict:
 
 
 def get_audio_cards() -> list:
-    """Karty dźwiękowe z /proc/asound/cards."""
+    """Sound cards from /proc/asound/cards."""
     cards = []
     raw = read_dmi_file("/proc/asound/cards")
     for line in raw.splitlines():
@@ -495,8 +495,8 @@ def get_audio_cards() -> list:
 
 
 def get_inventory(redact: bool = False) -> dict:
-    """Pełna inwentaryzacja sprzętu — do CLI --full i dashboardu.
-    redact=True do API (maskuje serial/UUID)."""
+    """Full hardware inventory — used by CLI --full and the dashboard.
+    redact=True for API responses (masks serial/UUID)."""
     return {
         "dmi": get_dmi_full(redact=redact),
         "pci": get_pci_devices(),
@@ -509,14 +509,14 @@ def get_inventory(redact: bool = False) -> dict:
     }
 
 
-# ── Warstwa health: czyste funkcje, bez I/O, w 100% testowalne mockami ──
+# ── Health layer: pure functions, no I/O, 100% testable with mocks ──
 
-# Czujniki które realnie mówią o CPU (reszta to np. wifi/bateria i fałszuje alarm).
+# Sensors that actually report CPU temperature (others, e.g. wifi/battery, can cause false alarms).
 CPU_SENSOR_HINTS = ("coretemp", "k10temp", "zenpower", "cpu_thermal", "package")
 
 
 def cpu_temps(sensors: dict) -> list:
-    """Same temperatury CPU. Fallback: wszystkie gdy brak dopasowania."""
+    """CPU temperatures only. Fallback: all temperatures when no CPU sensor matches."""
     picked = []
     for name, s in (sensors or {}).items():
         if any(h in name.lower() for h in CPU_SENSOR_HINTS):
@@ -529,8 +529,8 @@ def cpu_temps(sensors: dict) -> list:
 
 def effective_thresholds(sensors: dict, fallback_warn: float = 85.0,
                          fallback_crit: float = 95.0) -> tuple:
-    """Progi warn/crit z kernela (temp1_max → warn, temp1_crit → crit).
-    Bierze minimum z czujników CPU; gdy kernel milczy — stare 85/95."""
+    """Warn/crit thresholds from the kernel (temp1_max → warn, temp1_crit → crit).
+    Takes the minimum from CPU sensors; when the kernel is silent, falls back to 85/95."""
     warns, crits = [], []
     for name, s in (sensors or {}).items():
         if any(h in name.lower() for h in CPU_SENSOR_HINTS):
@@ -548,7 +548,7 @@ def effective_thresholds(sensors: dict, fallback_warn: float = 85.0,
 
 
 def temp_status(tmax: float | None, warn: float = 85.0, crit: float = 95.0) -> str:
-    """ok | warn | crit | unknown — jedna funkcja, jeden próg, testowalna."""
+    """ok | warn | crit | unknown — one function, one threshold, testable."""
     if tmax is None:
         return "unknown"
     if tmax >= crit:
@@ -559,7 +559,7 @@ def temp_status(tmax: float | None, warn: float = 85.0, crit: float = 95.0) -> s
 
 
 def battery_wear(bat: dict) -> dict:
-    """Zużycie baterii z energy_full vs energy_full_design. Zwraca % lub None."""
+    """Battery wear from energy_full vs energy_full_design. Returns % or None."""
     try:
         full = float(bat.get("energy_full", 0) or 0)
         design = float(bat.get("energy_full_design", 0) or 0)
@@ -572,7 +572,7 @@ def battery_wear(bat: dict) -> dict:
 
 
 def assess_health(data: dict | None = None) -> dict:
-    """Jedno wywołanie → cały werdykt: temp/fan/bateria. Do CLI exit-code i API."""
+    """One call → full verdict: temp/fan/battery. Used by CLI exit code and API."""
     data = data if data is not None else get_all()
     sensors = data.get("sensors", {})
     cpus = cpu_temps(sensors)
@@ -612,9 +612,7 @@ def assess_health(data: dict | None = None) -> dict:
 
 
 def get_all() -> dict:
-    """
-    One-shot: everything in one dict for API/CLI.
-    """
+    """One-shot: everything in one dict for API/CLI."""
     return {
         "machine": get_thinkpad_model(),
         "sensors": scan_hardware_sensors(),

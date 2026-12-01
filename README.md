@@ -1,47 +1,89 @@
-# OpenHMM — ThinkPad Przychodnia / ThinkPad Doctor
+# OpenHMM — ThinkPad Doctor
 
-![demo](demo.gif)
+[![CI](https://github.com/twojlogin/openhmm/actions/workflows/ci.yml/badge.svg)](https://github.com/twojlogin/openhmm/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![Python](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
 
-Masz starego ThinkPada i Linuxa (Mint / Ubuntu)? Zacznij tutaj.
+OpenHMM is a free, local, read-only hardware dashboard for Lenovo ThinkPad laptops running Linux. It shows what matters at a glance: temperatures, fan status, battery health, model information, FRU part numbers, and repair steps.
 
-**Co to jest:** darmowy, lokalny panel który mówi Ci wprost co boli Twój komputer —
-temperatury, wentylator, bateria, model + numery części FRU i kroki naprawy po polsku.
-Bez kont, bez telemetrii, bez internetu. Tylko Python + Twój sprzęt.
+> Want to see it in action? Record a quick demo with `./demo.sh` (X11 + ffmpeg) and attach `demo.gif` to your PR/issue.
 
-**Czy to dla Ciebie?**
+No accounts, no telemetry, no cloud. Just Python and your hardware.
 
-- Masz ThinkPada (T/X/W/P/E/L, stare T420–T480 też) z Linuxem → TAK
-- Wentylator wyje, grzeje się, bateria pada, nie wiesz jaką część kupić → TAK
-- Chcesz klikać w chmurze i zakładać konto → NIE, to nie to narzędzie
-
-**3 komendy dla laika:**
+## Quick start
 
 ```bash
-./install.sh   # raz: stawia środowisko
-./status       # tekst w terminalu: ✅ / ⚠️ / ❌
-./dashboard    # strona: http://localhost:5066 (zakładki Sprzęt / Naprawa)
+./install.sh          # one-command setup: checks Python, creates .venv, installs deps
+# ./install.sh --clean  # optional: remove .venv/caches and reinstall from scratch
+./status              # terminal summary: ✅ / ⚠️ / ❌
+./dashboard           # web UI: http://localhost:5066 (Hardware / Repair tabs)
 ```
 
-**Co dostaniesz:** model z DMI (np. `20AN → ThinkPad T440p`), temperatury z hwmon,
-stan thinkfan, baterię %, CPU/RAM + FRU i kroki demontażu z oryginalnego HMM Lenovo.
+> You can also run `./install` (same as `./install.sh`). If you downloaded a ZIP and lost executable bits, use `bash install.sh`.
 
-**Zdrowie jednym rzutem (nowe):**
+## What you get
+
+- **Model detection** from DMI (for example `20AN -> ThinkPad T440p`)
+- **Live sensors** from `hwmon` (temperatures, limits from the kernel)
+- **Fan status** from `thinkpad_acpi` / thinkfan
+- **Battery status** including capacity, wear estimate, and cycle count when available
+- **CPU and memory** summary
+- **FRU / repair info** with part numbers and disassembly steps from Lenovo HMM references
+- **Security bridge** (read-only) to external security-rocket scripts, if configured
+
+## Health check
 
 ```bash
-./status --check   # jedna linijka: CHECK: ok/warn/crit + kod wyjścia 0/1/2
+./status --check   # prints CHECK: ok/warn/crit, exit code 0/1/2
 ```
 
-`HEALTH` w zwykłym `./status` mówi też ile baterii realnie zostało
-(`wear%` — pojemność dziś vs fabryka). Progi temperatury bierze z kernela,
-nie z głowy. A w przeglądarce jest adres `http://localhost:5066/api/health`
-z tym samym werdyktem w formacie dla programów.
+`./status` also reports battery wear (`wear%` = current full capacity vs. factory design capacity). Temperature thresholds come from kernel-reported limits when available, with safe fallbacks otherwise.
 
-> ⚠️ Osobny moduł hardeningu (`security-rocket`) zmienia SSH/UFW — najpierw
-> `preflight_check.sh`, miej fizyczny dostęp do maszyny. Dashboard sprzętowy
-> (ten folder) niczego nie zmienia, tylko czyta.
+The same verdict is exposed as JSON at `http://localhost:5066/api/health`.
 
-EN version: see `README.en.md`. Domyślny język: **polski** (`--lang en` / przycisk EN w web).
+## CLI options
 
-## Klimat
+```bash
+./status                 # human-readable summary (English by default)
+./status --lang pl       # Polish output
+./status --json          # include raw JSON payload
+./status --full          # full hardware inventory
+./status --sec           # read-only security-rocket reports
+./status --check         # script-friendly health verdict
+```
 
-Projekt zrodzony na ThinkPadzie T440p, w duchu zasady: **wolność to otwarty kod.**
+## API endpoints
+
+| Endpoint | Description |
+|---|---|
+| `GET /api/hardware` | Machine, sensors, fan, battery, CPU, memory, distro |
+| `GET /api/health` | Health verdict (ok/warn/crit/unknown) |
+| `GET /api/inventory` | Full hardware inventory |
+| `GET /api/inventory?show_serial=true` | Inventory including serials/UUIDs |
+| `GET /api/fru/{model}` | FRU / repair data for a model |
+| `GET /api/lang/{lang}` | UI strings (`en` or `pl`) |
+| `GET /api/readme/{lang}` | README content (`en` or `pl`) |
+| `GET /api/security` | Read-only security-rocket bridge output |
+
+## Language
+
+English is the default. Polish is available via `--lang pl` in the CLI and the language toggle in the web UI.
+
+## Safety notes
+
+- The hardware dashboard is **read-only** — it does not modify your system.
+- The bundled `tools/security-rocket/` integration is **read-only**: OpenHMM only runs `preflight_check.sh`, `system_check.sh`, and `security_report.sh`. Modifying scripts are intentionally blocked by `src/core/sec_bridge.py`.
+- `security-rocket` hardening scripts can change SSH/UFW/system settings. Run them manually, keep physical/console access, and read `tools/security-rocket/README.md` first.
+- Override auto-detection with `OPENHMM_SEC_DIR=/path/to/security-rocket`.
+
+## Development
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+PYTHONPATH=src .venv/bin/python -m pytest
+```
+
+## License
+
+MIT — see [LICENSE](LICENSE).

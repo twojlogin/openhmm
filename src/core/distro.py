@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-distro.py — wykrywanie dystrybucji i podpowiedzi komend per-distro.
-Czysty stdlib. OpenHMM działa wszędzie, ale komendy się różnią.
+distro.py — distribution detection and per-distro command hints.
+Pure stdlib. OpenHMM works everywhere, but commands differ by distro.
 """
 import os
 
@@ -25,7 +25,7 @@ PKG_MANAGERS = {
 FIREWALLS = {
     "apt": "ufw (sudo ufw status)",
     "dnf": "firewalld (sudo firewall-cmd --state)",
-    "pacman": "ufw lub firewalld — sprawdź co masz",
+    "pacman": "ufw or firewalld — check what you have installed",
     "zypper": "firewalld (sudo firewall-cmd --state)",
     "apk": "iptables/awall",
     "eopkg": "firewalld",
@@ -57,7 +57,7 @@ def detect() -> dict:
         if distro_id in val["distros"] or any(d in like for d in val["distros"]):
             pm = key
             break
-    if pm is None:  # fallback: wykryj po dostępnej komendzie
+    if pm is None:  # fallback: detect by available command
         import shutil
         for key, val in PKG_MANAGERS.items():
             if shutil.which(val["check"]):
@@ -87,8 +87,8 @@ BANNER = r"""
 ██║   ██║██╔═══╝ ██╔══╝  ██║╚██╗██║██╔══██║██║╚██╔╝██║██║╚██╔╝██║
 ╚██████╔╝██║     ███████╗██║ ╚████║██║  ██║██║ ╚═╝ ██║██║ ╚═╝ ██║
  ╚═════╝ ╚═╝     ╚══════╝╚═╝  ╚═══╝╚═╝  ╚═╝╚═╝     ╚═╝╚═╝     ╚═╝
-        OpenHMM — ThinkPad Przychodnia / Doctor — by Arek (H5N1)
-              PL domyślnie • EN on board
+        OpenHMM — ThinkPad Doctor — by Arek (H5N1)
+              EN default • PL available
 """
 
 

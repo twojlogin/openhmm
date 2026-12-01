@@ -41,13 +41,24 @@ class TestDistro(unittest.TestCase):
 
 
 class TestSecBridge(unittest.TestCase):
-    def test_sec_dir_configured(self):
-        self.assertTrue(sec_bridge.SEC_DIR)
+    def test_sec_dir_is_string(self):
+        self.assertIsInstance(sec_bridge.SEC_DIR, str)
+
+    def test_not_configured_returns_clear_status(self):
+        old = sec_bridge.SEC_DIR
+        try:
+            sec_bridge.SEC_DIR = ""
+            r = sec_bridge.run_check("preflight")
+            self.assertFalse(r["ok"])
+            self.assertEqual(r.get("status"), "not_configured")
+            self.assertIn("OPENHMM_SEC_DIR", r["output"])
+        finally:
+            sec_bridge.SEC_DIR = old
 
     def test_blocked_oneclick(self):
         r = sec_bridge.run_check("oneclick_harden.sh")
         self.assertFalse(r["ok"])
-        self.assertIn("BLOKADA", r["output"])
+        self.assertIn("BLOCKED", r["output"])
 
     def test_blocked_ufw(self):
         r = sec_bridge.run_check("ufw_manager.sh")

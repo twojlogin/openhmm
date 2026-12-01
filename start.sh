@@ -1,4 +1,4 @@
 #!/bin/bash
-# start.sh — wsteczna kompatybilność, deleguje do ./dashboard
+# start.sh — backward-compatible wrapper, delegates to ./dashboard
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 exec "$ROOT/dashboard" "$@"

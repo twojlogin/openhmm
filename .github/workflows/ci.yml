@@ -2,11 +2,10 @@ name: CI
 
 on:
   push:
-    branches: [exp]
+    branches: [main, master, exp]
   pull_request:
-    branches: [exp]
+    branches: [main, master, exp]
 
-# Jawne minimum uprawnien (CodeQL: "Workflow does not contain permissions")
 permissions:
   contents: read
 
@@ -29,9 +28,11 @@ jobs:
           pip install -r requirements.txt
           pip install pytest
 
-      # 3 testy sprzetowe (GPU, coretemp/thinkpad) przechodza tylko na
-      # prawdziwym sprzecie - na runnerze CI ich pomijamy. Reszta: 141 testow.
+      # Hardware-dependent tests: pass only on real ThinkPad hardware.
+      # Skipped on CI runners; the rest of the suite should be stable.
       - name: Run tests
+        env:
+          PYTHONPATH: src
         run: >
           python -m pytest -q
           --deselect tests/test_cli_api.py::TestAPI::test_inventory_gpu

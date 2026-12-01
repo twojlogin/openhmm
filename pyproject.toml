@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "openhmm"
 version = "0.2.0"
-description = "OpenHMM — darmowy dashboard sprzętowy dla Lenovo ThinkPad (DMI + hwmon + thinkfan + FRU/HMM)"
+description = "OpenHMM — free hardware dashboard for Lenovo ThinkPad (DMI + hwmon + thinkfan + FRU/HMM)"
 readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "MIT"}

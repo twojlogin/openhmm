@@ -1,19 +1,20 @@
 #!/usr/bin/env python3
 """
-sec_bridge.py — READ-ONLY mostek do security-rocket.
-NIC nie zmienia: wywołuje preflight_check.sh / system_check.sh /
-security_report.sh, łapie stdout+stderr z timeoutem, zwraca tekst.
-Skrypty modyfikujące (oneclick_harden.sh, ufw_manager.sh) są CELowo
-niedostępne z tego mostka — hardening tylko ręcznie w terminalu.
+sec_bridge.py — READ-ONLY bridge to security-rocket.
+Changes NOTHING: runs preflight_check.sh / system_check.sh /
+security_report.sh, captures stdout+stderr with a timeout, returns text.
+Modifying scripts (oneclick_harden.sh, ufw_manager.sh) are intentionally
+unavailable through this bridge — run hardening manually in a terminal.
 """
 import os
 import subprocess
 
-# Katalog ze skryptami security-rocket (ten wskazany przez właściciela).
-# Nadpisanie: OPENHMM_SEC_DIR=/inna/sciezka
-SEC_DIR = os.environ.get(
-    "OPENHMM_SEC_DIR",
-    "/home/h5n1/Pulpit/katalog/projekty/00_SKRYPTOWNIA/security_rocket",
+# Directory with security-rocket scripts.
+# Priority: OPENHMM_SEC_DIR env -> repo-local tools/security-rocket -> not configured.
+_REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+_BUNDLED_SEC_DIR = os.path.join(_REPO_ROOT, "tools", "security-rocket")
+SEC_DIR = os.environ.get("OPENHMM_SEC_DIR") or (
+    _BUNDLED_SEC_DIR if os.path.isdir(_BUNDLED_SEC_DIR) else ""
 )
 
 READONLY_SCRIPTS = {
@@ -27,18 +28,25 @@ BLOCKED = ("oneclick_harden.sh", "ufw_manager.sh", "apply_and_verify.sh",
 
 
 def sec_dir_ok() -> bool:
-    return os.path.isdir(SEC_DIR)
+    return bool(SEC_DIR) and os.path.isdir(SEC_DIR)
 
 
 def run_check(name: str, timeout: int = 60) -> dict:
-    """Uruchom jeden read-only check. Zwraca {name, ok, output}."""
+    """Run one read-only check. Returns {name, ok, output}."""
     if name in BLOCKED or name not in READONLY_SCRIPTS:
         return {"name": name, "ok": False,
-                "output": "BLOKADA: ten skrypt zmienia system — uruchom go ręcznie w terminalu."}
+                "output": "BLOCKED: this script modifies the system — run it manually in a terminal."}
+    if not sec_dir_ok():
+        return {"name": name, "ok": False, "status": "not_configured",
+                "output": (
+                    "security-rocket is not configured. "
+                    "Set OPENHMM_SEC_DIR to the directory containing "
+                    "preflight_check.sh/system_check.sh/security_report.sh to enable read-only security checks."
+                )}
     script = os.path.join(SEC_DIR, READONLY_SCRIPTS[name])
     if not os.path.exists(script):
         return {"name": name, "ok": False,
-                "output": f"Brak skryptu: {script} (ustaw OPENHMM_SEC_DIR jeśli masz go gdzie indziej)."}
+                "output": f"Script not found: {script} (set OPENHMM_SEC_DIR if it lives elsewhere)."}
     try:
         r = subprocess.run(["bash", script], capture_output=True, text=True,
                            timeout=timeout, cwd=SEC_DIR)
@@ -47,9 +55,9 @@ def run_check(name: str, timeout: int = 60) -> dict:
                 "output": out.strip()[:20000]}
     except subprocess.TimeoutExpired:
         return {"name": name, "ok": False,
-                "output": f"Timeout po {timeout}s — skrypt się zawiesił, nic nie zmieniono."}
+                "output": f"Timeout after {timeout}s — the script hung, nothing was changed."}
     except Exception as e:
-        return {"name": name, "ok": False, "output": f"Błąd mostka: {e}"}
+        return {"name": name, "ok": False, "output": f"Bridge error: {e}"}
 
 
 def run_all(timeout_each: int = 60) -> dict:

@@ -1,17 +1,55 @@
 #!/bin/bash
-# install.sh — instalator OpenHMM dla zwykłych użytkowników (Mint/Ubuntu/Debian/Fedora/Arch)
+# install.sh — one-command OpenHMM bootstrap.
+# Usage:
+#   ./install.sh          # create .venv, install deps, clean caches
+#   ./install.sh --clean  # also remove .venv and reinstall from scratch
 set -e
-echo "[*] OpenHMM installer"
-if command -v apt >/dev/null; then
-  sudo apt update && sudo apt install -y python3 python3-pip python3-venv
-elif command -v dnf >/dev/null; then
-  sudo dnf install -y python3 python3-pip
-elif command -v pacman >/dev/null; then
-  sudo pacman -Sy --noconfirm python python-pip
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$ROOT"
+
+CLEAN=0
+for arg in "$@"; do
+  case "$arg" in
+    --clean) CLEAN=1 ;;
+    -h|--help)
+      echo "Usage: ./install.sh [--clean]"
+      echo "  --clean  remove .venv and caches, then reinstall"
+      exit 0
+      ;;
+    *)
+      echo "[!] Unknown argument: $arg"
+      echo "Usage: ./install.sh [--clean]"
+      exit 1
+      ;;
+  esac
+done
+
+echo "[*] OpenHMM bootstrap"
+echo "[*] Root: $ROOT"
+
+# Optional clean rebuild
+if [ "$CLEAN" -eq 1 ]; then
+  echo "[*] Cleaning .venv and caches..."
+  rm -rf "$ROOT/.venv"
 fi
-python3 -m venv .venv 2>/dev/null || true
-.venv/bin/pip install --upgrade pip
-.venv/bin/pip install -r requirements.txt
-chmod +x start.sh src/core/cli.py
-echo "[+] Gotowe. Uruchom: ./start.sh  (potem http://localhost:5066)"
-echo "    albo CLI: .venv/bin/python src/core/cli.py"
+
+# Remove common Python/junk caches (safe, repo-local)
+find "$ROOT" -type d \( -name '__pycache__' -o -name '.pytest_cache' -o -name '.mypy_cache' -o -name '.ruff_cache' -o -name '*.egg-info' \) -prune -exec rm -rf {} + 2>/dev/null || true
+find "$ROOT" -type f \( -name '*.pyc' -o -name '*.pyo' \) -delete 2>/dev/null || true
+
+# Reuse the shared bootstrap (python check, venv, requirements)
+# shellcheck disable=SC1091
+source "$ROOT/_ensure_env.sh"
+
+# Make sure entry scripts are executable
+chmod +x "$ROOT/status" "$ROOT/start.sh" "$ROOT/dashboard" "$ROOT/install.sh" "$ROOT/demo.sh" "$ROOT/src/core/cli.py" 2>/dev/null || true
+
+echo ""
+echo "[+] OpenHMM is ready."
+echo "    CLI:       ./status"
+echo "    Dashboard: ./dashboard  (http://localhost:5066)"
+echo "    Health:    ./status --check"
+if [ "$CLEAN" -eq 1 ]; then
+  echo "    (clean reinstall completed)"
+fi
