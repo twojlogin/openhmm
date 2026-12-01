@@ -179,6 +179,31 @@ function loadDos(){ loadFileToFrame('dos-file','dos-frame','/static/emulators/do
 function loadNostalgist(){ loadFileToFrame('nost-file','nost-frame','/static/emulators/nostalgist.html','nostalgist'); }
 function loadRuffle(){ loadFileToFrame('swf-file','ruffle-frame','/static/emulators/ruffle.html','ruffle'); }
 
+function bindEvents(){
+  const on=(id,fn)=>{ const el=document.getElementById(id); if(el) el.addEventListener('click',fn); };
+  on('langbtn', toggleLang);
+  on('themebtn', toggleTheme);
+  on('font-plus', ()=>fontSize(1));
+  on('font-minus', ()=>fontSize(-1));
+  on('checkbtn', updateStats);
+  on('btn-load-inv', loadInv);
+  on('btn-can-i-run', runCanI);
+  on('btn-tone-left', ()=>playTone('left'));
+  on('btn-tone-right', ()=>playTone('right'));
+  on('btn-tone-stereo', ()=>playTone('stereo'));
+  on('btn-tone-stop', stopTone);
+  on('btn-mic-start', startMic);
+  on('btn-mic-stop', stopMic);
+  on('btn-clear-keys', clearKeyLog);
+  on('btn-dead-start', startDeadPixel);
+  on('btn-dead-next', nextDeadPixel);
+  on('btn-load-dos', loadDos);
+  on('btn-load-nost', loadNostalgist);
+  on('btn-load-ruffle', loadRuffle);
+  document.querySelectorAll('[data-tab]').forEach(btn=>btn.addEventListener('click',()=>tab(btn.dataset.tab)));
+}
+
+bindEvents();
 setInterval(updateStats, 5000);
 updateStats();
 pollGamepads();

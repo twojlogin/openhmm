@@ -22,23 +22,23 @@
       <div id="health-bar" class="small" style="margin-top:8px">Health: ...</div>
     </div>
     <div class="controls">
-      <button id="langbtn" onclick="toggleLang()">PL</button>
-      <button id="themebtn" onclick="toggleTheme()" title="Light / dark">☀/☾</button>
-      <button onclick="fontSize(1)" title="Larger font">A+</button>
-      <button onclick="fontSize(-1)" title="Smaller font">A−</button>
+      <button id="langbtn">PL</button>
+      <button id="themebtn" title="Light / dark">☀/☾</button>
+      <button id="font-plus" title="Larger font">A+</button>
+      <button id="font-minus" title="Smaller font">A−</button>
     </div>
   </div>
 
-  <p><button id="checkbtn" class="primary" onclick="updateStats()">Check my computer</button></p>
+  <p><button id="checkbtn" class="primary">Check my computer</button></p>
 
   <div class="tabs">
-    <button id="t1" class="active" onclick="tab('hw')">Hardware</button>
-    <button id="t2" onclick="tab('fru')">Repair (FRU/HMM)</button>
-    <button id="t3" onclick="tab('help')">Help</button>
-    <button id="t4" onclick="tab('sec')">Security</button>
-    <button id="t5" onclick="tab('run')">Can I Run It</button>
-    <button id="t6" onclick="tab('test')">Testers</button>
-    <button id="t7" onclick="tab('emu')">Emulators</button>
+    <button id="t1" class="active" data-tab="hw">Hardware</button>
+    <button id="t2" data-tab="fru">Repair (FRU/HMM)</button>
+    <button id="t3" data-tab="help">Help</button>
+    <button id="t4" data-tab="sec">Security</button>
+    <button id="t5" data-tab="run">Can I Run It</button>
+    <button id="t6" data-tab="test">Testers</button>
+    <button id="t7" data-tab="emu">Emulators</button>
   </div>
 
   <div id="hw">
@@ -51,7 +51,7 @@
       <div class="box"><h3 id="h-bat"></h3><pre id="bat-info"></pre></div>
     </div>
     <div class="box"><h3>Under the hood</h3><div class="small">Read-only data from DMI/sysfs/proc/hwmon. Missing values are shown as N/A.</div><pre id="under-hood" style="margin-top:10px"></pre></div>
-    <div class="box"><h3 id="h-inv">Inventory</h3><button class="action" onclick="loadInv()">Show full hardware</button><pre id="inv-info" style="max-height:500px;margin-top:10px">Click to load (GPU/disks/RAM/network/USB/displays).</pre></div>
+    <div class="box"><h3 id="h-inv">Inventory</h3><button class="action" id="btn-load-inv">Show full hardware</button><pre id="inv-info" style="max-height:500px;margin-top:10px">Click to load (GPU/disks/RAM/network/USB/displays).</pre></div>
   </div>
 
   <div class="box" id="fru" style="display:none">
@@ -70,7 +70,7 @@
     <div class="small">Compares detected hardware against local profiles. No external API calls.</div>
     <div class="row" style="margin:10px 0">
       <select id="profile-select"></select>
-      <button class="action" onclick="runCanI()">Check profile</button>
+      <button class="action" id="btn-can-i-run">Check profile</button>
     </div>
     <div id="can-i-result" class="small">Select a profile and run the check.</div>
   </div>
@@ -85,12 +85,12 @@
       <h3>Audio L/R & Mic Tester</h3>
       <div class="small">Web Audio API only. No external audio files.</div>
       <div class="row" style="margin:10px 0">
-        <button class="action" onclick="playTone('left')">Left</button>
-        <button class="action" onclick="playTone('right')">Right</button>
-        <button class="action" onclick="playTone('stereo')">Stereo</button>
-        <button class="action" onclick="stopTone()">Stop</button>
-        <button class="action" onclick="startMic()">Start mic meter</button>
-        <button class="action" onclick="stopMic()">Stop mic</button>
+        <button class="action" id="btn-tone-left">Left</button>
+        <button class="action" id="btn-tone-right">Right</button>
+        <button class="action" id="btn-tone-stereo">Stereo</button>
+        <button class="action" id="btn-tone-stop">Stop</button>
+        <button class="action" id="btn-mic-start">Start mic meter</button>
+        <button class="action" id="btn-mic-stop">Stop mic</button>
       </div>
       <div>Mic level: <span id="mic-level">0</span></div>
       <div class="meter"><div id="mic-bar" class="meter-bar"></div></div>
@@ -98,15 +98,15 @@
     <div class="box">
       <h3>Keyboard & Mouse / TrackPoint Tester</h3>
       <div class="small">Press keys and mouse buttons. This checks events seen by the browser.</div>
-      <div class="row" style="margin:10px 0"><button class="action" onclick="clearKeyLog()">Clear</button></div>
+      <div class="row" style="margin:10px 0"><button class="action" id="btn-clear-keys">Clear</button></div>
       <pre id="key-log" style="min-height:120px">Waiting for input...</pre>
     </div>
     <div class="box">
       <h3>Display Dead-Pixel Tester</h3>
       <div class="small">Fullscreen color cycler: black, white, red, green, blue. Click the panel or press Esc to exit fullscreen.</div>
       <div class="row" style="margin:10px 0">
-        <button class="action" onclick="startDeadPixel()">Start fullscreen test</button>
-        <button class="action" onclick="nextDeadPixel()">Next color</button>
+        <button class="action" id="btn-dead-start">Start fullscreen test</button>
+        <button class="action" id="btn-dead-next">Next color</button>
       </div>
       <div id="dead-pixel" class="dead-pixel">Click "Start fullscreen test"</div>
     </div>
@@ -120,14 +120,14 @@
         <h4>DOS (js-dos)</h4>
         <div class="small">Load a local .jsdos/.zip bundle.</div>
         <input id="dos-file" type="file" accept=".jsdos,.zip">
-        <button class="action" onclick="loadDos()">Load DOS</button>
+        <button class="action" id="btn-load-dos">Load DOS</button>
         <iframe id="dos-frame" class="emu-frame" sandbox="allow-scripts allow-pointer-lock"></iframe>
       </div>
       <div class="box">
         <h4>Arcade/Console (Nostalgist.js)</h4>
         <div class="small">Uses local core resolver paths under <code>/static/emulators/</code>. Select a local ROM.</div>
         <input id="nost-file" type="file">
-        <button class="action" onclick="loadNostalgist()">Load ROM</button>
+        <button class="action" id="btn-load-nost">Load ROM</button>
         <iframe id="nost-frame" class="emu-frame" sandbox="allow-scripts allow-pointer-lock allow-same-origin"></iframe>
         <div class="small">Note: Nostalgist may require same-origin for worker/wasm loading; iframe is sandboxed and served from self only.</div>
       </div>
@@ -135,7 +135,7 @@
         <h4>Flash (Ruffle)</h4>
         <div class="small">Load a local .swf file.</div>
         <input id="swf-file" type="file" accept=".swf">
-        <button class="action" onclick="loadRuffle()">Load SWF</button>
+        <button class="action" id="btn-load-ruffle">Load SWF</button>
         <iframe id="ruffle-frame" class="emu-frame" sandbox="allow-scripts allow-pointer-lock"></iframe>
       </div>
     </div>
