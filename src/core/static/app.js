@@ -188,23 +188,55 @@ async function loadSec(){ const el=document.getElementById('sec-info'); el.textC
 
 // Can I Run It
 async function loadProfiles(){
-  const sel=document.getElementById('profile-select'); if(sel.options.length) return;
+  const sel=document.getElementById('profile-select');
+  const out=document.getElementById('can-i-result');
+  if(sel.dataset.loaded==='1') return;
+  out.textContent='Detecting hardware and checking profiles...';
   try{
-    const d=await (await fetch('/api/profiles')).json();
-    (d.profiles||[]).forEach(p=>{ const o=document.createElement('option'); o.value=p.id; o.textContent=p.name+' ['+p.category+']'; sel.appendChild(o); });
-  }catch(e){ const o=document.createElement('option'); o.textContent='Failed to load profiles'; sel.appendChild(o); }
-}
-async function runCanI(){
-  const id=document.getElementById('profile-select').value; const out=document.getElementById('can-i-result'); out.textContent='Checking...';
-  try{
-    const r=await fetch('/api/can-i-run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({profile_id:id})});
-    const d=await r.json(); out.textContent='';
-    const box=mk('div','verdict'); box.appendChild(mk('div',null,d.name||d.profile||'Profile')); box.appendChild(mk('div','small','Overall: '+(d.overall||'unknown').toUpperCase()));
-    const grid=mk('div','verdict-grid');
-    Object.entries(d.checks||{}).forEach(([k,v])=>{ const item=mk('div','verdict-item'); item.appendChild(mk('div',null,k.toUpperCase()+': '+(v.status||'?'))); item.appendChild(mk('div','small',v.detail||'')); grid.appendChild(item); });
-    box.appendChild(grid); out.appendChild(box);
+    const [pd, hw] = await Promise.all([
+      fetch('/api/profiles').then(r=>r.json()),
+      fetch('/api/hardware').then(r=>r.json())
+    ]);
+    const profiles=pd.profiles||[];
+    sel.textContent='';
+    profiles.forEach(p=>{ const o=document.createElement('option'); o.value=p.id; o.textContent=p.name+' ['+p.category+']'; sel.appendChild(o); });
+    sel.dataset.loaded='1';
+
+    out.textContent='';
+    const summary=mk('div','verdict');
+    summary.appendChild(mk('div',null,'Detected machine'));
+    const kv=mk('div','kv'); kv.style.marginTop='8px';
+    const row=(k,v)=>{ kv.appendChild(mk('div','k',k)); kv.appendChild(mk('div',null,String(v||'N/A'))); };
+    row('Model', (hw.machine?.vendor||'')+' '+(hw.machine?.model||''));
+    row('CPU', hw.cpu?.model||'N/A');
+    row('RAM', hw.memory?.MemTotal ? Math.round(hw.memory.MemTotal/1024/1024*10)/10+' GiB' : 'N/A');
+    row('GPU', (hw.gpu||[]).map(g=>g.name).filter(Boolean).join(', ')||'N/A');
+    row('Disk', (hw.storage||[]).filter(s=>s.type==='disk').map(s=>`${s.name} ${s.size} ${s.model||''}`.trim()).join(' | ')||'N/A');
+    summary.appendChild(kv);
+    out.appendChild(summary);
+
+    for(const p of profiles){
+      const r=await fetch('/api/can-i-run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({profile_id:p.id})});
+      const d=await r.json();
+      const box=mk('div','verdict');
+      const head=mk('div');
+      head.textContent=(d.name||p.name)+' ';
+      const badge=mk('span','badge '+(d.overall==='green'?'ok':d.overall==='red'?'crit':'warn'), (d.overall||'unknown').toUpperCase());
+      head.appendChild(badge);
+      box.appendChild(head);
+      const grid=mk('div','verdict-grid');
+      Object.entries(d.checks||{}).forEach(([k,v])=>{
+        const item=mk('div','verdict-item');
+        const st=v.status==='green'?'ok':v.status==='red'?'crit':'warn';
+        const label=mk('div'); label.textContent=k.toUpperCase()+': '; label.appendChild(mk('span','badge '+st,(v.status||'?').toUpperCase()));
+        item.appendChild(label); item.appendChild(mk('div','small',v.detail||''));
+        grid.appendChild(item);
+      });
+      box.appendChild(grid); out.appendChild(box);
+    }
   }catch(e){ out.textContent='ERR '+e; }
 }
+async function runCanI(){ document.getElementById('profile-select').dataset.loaded=''; await loadProfiles(); }
 
 // Gamepad
 function pollGamepads(){
