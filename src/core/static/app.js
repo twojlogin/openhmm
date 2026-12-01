@@ -202,46 +202,51 @@ async function loadProfiles(){
     profiles.forEach(p=>{ const o=document.createElement('option'); o.value=p.id; o.textContent=p.name+' ['+p.category+']'; sel.appendChild(o); });
     sel.dataset.loaded='1';
 
+    // Run all profile checks first (real API results based on detected hardware)
+    const results=[];
+    for(const p of profiles){
+      const r=await fetch('/api/can-i-run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({profile_id:p.id})});
+      results.push(await r.json());
+    }
+
     out.textContent='';
     const ram = hw.memory?.MemTotal ? hw.memory.MemTotal/1024/1024 : 0;
     const cores = hw.cpu?.cores || 0;
     const gpuName = (hw.gpu||[]).map(g=>g.name).filter(Boolean).join(', ') || 'N/A';
     const cpuName = hw.cpu?.model || 'N/A';
+    const disks = (hw.storage||[]).filter(s=>s.type==='disk').map(s=>`${s.name} ${s.size}`).join(' | ') || 'N/A';
 
     const summary=mk('div','verdict');
-    summary.appendChild(mk('div',null,'Your machine'));
+    summary.appendChild(mk('div',null,'Detected hardware (live)'));
     const kv=mk('div','kv'); kv.style.marginTop='8px';
     const row=(k,v)=>{ kv.appendChild(mk('div','k',k)); kv.appendChild(mk('div',null,String(v||'N/A'))); };
     row('Model', ((hw.machine?.vendor||'')+' '+(hw.machine?.model||'')).trim()||'N/A');
-    row('CPU', cpuName);
+    row('CPU', `${cpuName} (${cores}C/${hw.cpu?.threads??'?'}T)`);
     row('RAM', ram ? ram.toFixed(1)+' GiB' : 'N/A');
     row('GPU', gpuName);
-    row('Disk', (hw.storage||[]).filter(s=>s.type==='disk').map(s=>`${s.name} ${s.size}`).join(' | ')||'N/A');
+    row('Disk', disks);
     summary.appendChild(kv);
 
+    // Summary derived from actual profile results
     const good=[], mid=[], bad=[];
-    good.push('Web browsing, office, coding, Linux desktop');
-    if(ram >= 8) good.push('Light multitasking, Docker/dev basics'); else mid.push('Multitasking limited by RAM');
-    if(ram >= 16) good.push('Heavier local dev / VMs (depending on CPU)'); else if(ram >= 8) mid.push('VMs/heavier workloads limited by RAM'); else bad.push('VMs and heavy workloads');
-    if(cores >= 4) good.push('Retro games and light emulation'); else mid.push('Emulation may be limited by CPU');
-    if(/nvidia|radeon rx|arc|gtx|rtx/i.test(gpuName)) good.push('GPU-accelerated tasks/gaming (depends on model)'); else mid.push('Modern gaming / GPU-heavy tasks (integrated/older GPU)');
-    if(ram >= 16) mid.push('Local LLMs 7B+ (quantized) — possible but slow on CPU-only'); else mid.push('Local LLMs: small models only (3B or less), CPU-bound');
-    bad.push('Modern AAA gaming, heavy 3D, large local LLMs');
-
+    results.forEach(r=>{
+      const name=r.name||r.profile||'Profile';
+      if(r.overall==='green') good.push(name);
+      else if(r.overall==='red') bad.push(name);
+      else mid.push(name);
+    });
     const verdicts=mk('div','verdict-grid'); verdicts.style.marginTop='10px';
-    const addList=(title,items,cls)=>{ const c=mk('div','verdict-item'); c.appendChild(mk('div',null,title)); const ul=document.createElement('ul'); ul.className='fru-steps'; items.forEach(i=>{ const li=document.createElement('li'); li.textContent=i; ul.appendChild(li); }); c.appendChild(ul); c.className+=' '+cls; verdicts.appendChild(c); };
-    addList('Good fit', good, '');
-    addList('Borderline', mid, '');
-    addList('Not a good fit', bad, '');
+    const addList=(title,items)=>{ const c=mk('div','verdict-item'); c.appendChild(mk('div',null,title)); const ul=document.createElement('ul'); ul.className='fru-steps'; (items.length?items:['None']).forEach(i=>{ const li=document.createElement('li'); li.textContent=i; ul.appendChild(li); }); c.appendChild(ul); verdicts.appendChild(c); };
+    addList('Good fit (based on checks)', good);
+    addList('Borderline / check details', mid);
+    addList('Not a good fit', bad);
     summary.appendChild(verdicts);
     out.appendChild(summary);
 
-    for(const p of profiles){
-      const r=await fetch('/api/can-i-run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({profile_id:p.id})});
-      const d=await r.json();
+    results.forEach(d=>{
       const box=mk('div','verdict');
       const head=mk('div');
-      head.textContent=(d.name||p.name)+' ';
+      head.textContent=(d.name||d.profile||'Profile')+' ';
       const badge=mk('span','badge '+(d.overall==='green'?'ok':d.overall==='red'?'crit':'warn'), (d.overall||'unknown').toUpperCase());
       head.appendChild(badge);
       box.appendChild(head);
@@ -254,7 +259,7 @@ async function loadProfiles(){
         grid.appendChild(item);
       });
       box.appendChild(grid); out.appendChild(box);
-    }
+    });
   }catch(e){ out.textContent='ERR '+e; }
 }
 async function runCanI(){ document.getElementById('profile-select').dataset.loaded=''; await loadProfiles(); }

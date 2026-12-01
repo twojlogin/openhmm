@@ -187,6 +187,11 @@ def serve_rom(filename):
     return send_from_directory(str(ROMS_DIR), safe, as_attachment=False)
 
 
+@app.get("/favicon.ico")
+def favicon():
+    return ("", 204)
+
+
 @app.get("/")
 def index():
     # No-store + CSP headers applied globally via after_request.
