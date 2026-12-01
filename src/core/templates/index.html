@@ -68,7 +68,17 @@
 
   <div class="box" id="help" style="display:none"><h3 id="h-help"></h3><pre id="help-info" style="max-height:500px"></pre></div>
 
-  <div class="box" id="sec" style="display:none"><h3 id="h-sec"></h3><div class="small" id="sec-note"></div><pre id="sec-info" style="max-height:500px;margin-top:10px"></pre></div>
+  <div class="box" id="sec" style="display:none">
+    <h3 id="h-sec"></h3>
+    <div class="small" id="sec-note"></div>
+    <div class="row" style="margin:10px 0">
+      <button class="action" id="btn-sec-run">Run in-app checks</button>
+      <input id="sec-file" type="file" accept=".json,.txt,.log">
+      <button class="action" id="btn-sec-load">Load report file</button>
+    </div>
+    <div class="small">Safer: run <code>./tools/run_security_report.sh</code> in terminal (sudo if needed), then load the generated JSON file here. No sudo/password in dashboard.</div>
+    <pre id="sec-info" style="max-height:500px;margin-top:10px"></pre>
+  </div>
 
   <div class="box" id="run" style="display:none">
     <h3 id="can-i-run-title">Can I Run It (100% Local)</h3>

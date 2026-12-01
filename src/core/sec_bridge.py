@@ -8,6 +8,7 @@ unavailable through this bridge — run hardening manually in a terminal.
 """
 import os
 import subprocess
+import sys
 
 # Directory with security-rocket scripts.
 # Priority: OPENHMM_SEC_DIR env -> repo-local tools/security-rocket -> not configured.
@@ -49,12 +50,14 @@ def run_check(name: str, timeout: int = 60) -> dict:
                 "output": f"Script not found: {script} (set OPENHMM_SEC_DIR if it lives elsewhere)."}
     try:
         env = os.environ.copy()
-        # Prevent sudo from prompting for password in non-interactive dashboard/API runs.
-        env["SUDO_ASKPASS"] = "/bin/false"
         env["DEBIAN_FRONTEND"] = "noninteractive"
+        interactive = sys.stdin.isatty() and os.environ.get("OPENHMM_NONINTERACTIVE") != "1"
+        if not interactive:
+            # Prevent sudo from prompting for password in non-interactive dashboard/API runs.
+            env["SUDO_ASKPASS"] = "/bin/false"
         r = subprocess.run(["bash", script], capture_output=True, text=True,
                            timeout=timeout, cwd=SEC_DIR, env=env,
-                           stdin=subprocess.DEVNULL)
+                           stdin=None if interactive else subprocess.DEVNULL)
         out = (r.stdout or "") + (("\n[stderr]\n" + r.stderr) if r.stderr else "")
         return {"name": name, "ok": r.returncode == 0,
                 "output": out.strip()[:20000]}

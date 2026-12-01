@@ -69,7 +69,7 @@ function tab(w){
   const map={hw:'t1',fru:'t2',help:'t3',sec:'t4',run:'t5',test:'t6',emu:'t7'};
   Object.entries(map).forEach(([k,v])=>{ const b=document.getElementById(v); if(b) b.className = k===w?'active':''; });
   if(w==='help') loadHelp();
-  if(w==='sec') loadSec();
+  if(w==='sec') { /* wait for user action */ }
   if(w==='run') loadProfiles();
   if(w==='test') buildKeyboard();
   if(w==='emu') loadRomsList();
@@ -249,7 +249,30 @@ async function updateStats(){
 
 async function loadInv(){ const el=document.getElementById('inv-info'); el.textContent='...'; try{ el.textContent=JSON.stringify(await (await fetch('/api/inventory')).json(),null,2);}catch(e){ el.textContent='ERR '+e; } }
 async function loadHelp(){ const el=document.getElementById('help-info'); try{ const d=await (await fetch('/api/readme/'+lang)).json(); el.textContent=d.content||JSON.stringify(d);}catch(e){ el.textContent='ERR '+e; } }
-async function loadSec(){ const el=document.getElementById('sec-info'); el.textContent='...'; try{ const d=await (await fetch('/api/security')).json(); let out=''; Object.keys(d).forEach(k=>{ const st=d[k].status==='not_configured'?'[INFO] ':(d[k].ok?'[OK] ':'[WARN] '); out+=st+k+'\n'+(d[k].output||'').slice(0,4000)+'\n\n'; }); el.textContent=out; }catch(e){ el.textContent='ERR '+e; } }
+async function loadSec(){ const el=document.getElementById('sec-info'); el.textContent='Running in-app checks...'; try{ const d=await (await fetch('/api/security')).json(); let out=''; Object.keys(d).forEach(k=>{ const st=d[k].status==='not_configured'?'[INFO] ':(d[k].ok?'[OK] ':'[WARN] '); out+=st+k+'\n'+(d[k].output||'').slice(0,4000)+'\n\n'; }); el.textContent=out || 'No output.'; }catch(e){ el.textContent='ERR '+e; } }
+function loadSecFromFile(){
+  const inp=document.getElementById('sec-file'); const el=document.getElementById('sec-info');
+  if(!inp.files || !inp.files[0]){ el.textContent='Select a report file first (.json/.txt/.log).'; return; }
+  const f=inp.files[0];
+  const reader=new FileReader();
+  reader.onload=()=>{
+    const text=String(reader.result||'');
+    try{
+      const d=JSON.parse(text);
+      if(d && typeof d==='object' && !Array.isArray(d)){
+        let out='Loaded: '+f.name+'\n\n';
+        Object.keys(d).forEach(k=>{
+          const v=d[k]||{};
+          const st=v.status==='not_configured'?'[INFO] ':(v.ok?'[OK] ':'[WARN] ');
+          out+=st+k+'\n'+(v.output||JSON.stringify(v,null,2)).slice(0,4000)+'\n\n';
+        });
+        el.textContent=out; return;
+      }
+    }catch(e){}
+    el.textContent='Loaded: '+f.name+'\n\n'+text.slice(0,60000);
+  };
+  reader.readAsText(f);
+}
 
 // Can I Run It
 let _profilesCache=null, _hwCache=null;
@@ -518,6 +541,8 @@ function bindEvents(){
   on('btn-load-ruffle', loadRuffle);
   on('btn-refresh-roms', loadRomsList);
   on('btn-emu-setup-info', toggleEmuSetup);
+  on('btn-sec-run', loadSec);
+  on('btn-sec-load', loadSecFromFile);
   document.querySelectorAll('[data-tab]').forEach(btn=>btn.addEventListener('click',()=>tab(btn.dataset.tab)));
 }
 
