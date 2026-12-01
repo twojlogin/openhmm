@@ -40,6 +40,7 @@ function tab(w){
   if(w==='help') loadHelp();
   if(w==='sec') loadSec();
   if(w==='run') loadProfiles();
+  if(w==='test') buildKeyboard();
 }
 
 async function loadHealth(){
@@ -149,11 +150,43 @@ function renderUnderHood(d){
   el.appendChild(grid); addRawDetails(el,d);
 }
 
+function renderHwSummary(d){
+  const el=document.getElementById('hw-summary'); if(!el) return;
+  el.textContent='';
+  const ram = d.memory?.MemTotal ? (d.memory.MemTotal/1024/1024).toFixed(1)+' GiB' : 'N/A';
+  const gpus = (d.gpu||[]).map(g=>g.name).filter(n=>n && n!=='N/A');
+  const gpu = gpus.length ? gpus.join(', ') : 'N/A';
+  const disks = (d.storage||[]).filter(s=>s.type==='disk').map(s=>`${s.size} ${s.model||s.name||''}`.trim());
+  const disk = disks.length ? disks.join(' | ') : 'N/A';
+  const bat = d.batteries_detail || d.battery || {};
+  const batNames = Object.keys(bat);
+  const batTxt = batNames.length ? batNames.map(n=>`${n}: ${bat[n].capacity_pct??bat[n].capacity??'?'}% (${bat[n].status||'?'})`).join(', ') : 'No battery / N/A';
+  const maxTemp = Object.values(d.sensors||{}).flatMap(s=>Object.values(s.temperatures||{})).reduce((m,v)=>v>m?v:m, null);
+  const items=[
+    ['Model', ((d.machine?.vendor||'')+' '+(d.machine?.model||'')).trim() || 'N/A', d.machine?.product_code||''],
+    ['CPU', d.cpu?.model||'N/A', `${d.cpu?.cores??'?'} cores / ${d.cpu?.threads??'?'} threads`],
+    ['RAM', ram, d.memory?.MemAvailable ? `Available: ${(d.memory.MemAvailable/1024/1024).toFixed(1)} GiB` : ''],
+    ['GPU', gpu, ''],
+    ['Storage', disk, ''],
+    ['Battery', batTxt, batNames[0] && bat[batNames[0]].wear_pct!=null ? `Wear: ${bat[batNames[0]].wear_pct}%` : ''],
+    ['Fan / Temp', `${d.fan?.speed??'N/A'} RPM (${d.fan?.level??'N/A'})`, maxTemp!=null ? `Max temp: ${maxTemp}°C` : ''],
+    ['OS', d.distro?.name||'N/A', d.distro?.pkg_manager||''],
+  ];
+  items.forEach(([label,value,subv])=>{
+    const c=mk('div','hw-card');
+    c.appendChild(mk('div','label',label));
+    c.appendChild(mk('div','value',value));
+    if(subv) c.appendChild(mk('div','subv',subv));
+    el.appendChild(c);
+  });
+}
+
 async function updateStats(){
   if(updateStats.busy) return; updateStats.busy=true;
   await loadLang(); await loadHealth();
   try{
     const d=await (await fetch('/api/hardware')).json();
+    renderHwSummary(d);
     const mi=document.getElementById('machine-info'); mi.textContent='';
     const kv=mk('div','kv');
     const addRow=(k,vNode)=>{ kv.appendChild(mk('div','k',k)); const v=mk('div'); if(typeof vNode==='string') v.textContent=vNode; else v.appendChild(vNode); kv.appendChild(v); };
@@ -283,11 +316,78 @@ async function startMic(){ try{ stopMic(); micStream=await navigator.mediaDevice
 function stopMic(){ if(micRaf) cancelAnimationFrame(micRaf); micRaf=null; try{ micStream && micStream.getTracks().forEach(t=>t.stop()); }catch(e){} micStream=null; try{ micCtx && micCtx.close(); }catch(e){} micCtx=null; micAnalyser=null; document.getElementById('mic-bar').style.width='0%'; }
 
 // Keyboard
-const keyLog=[]; function pushKeyLog(s){ keyLog.unshift(new Date().toLocaleTimeString()+' '+s); if(keyLog.length>40) keyLog.pop(); document.getElementById('key-log').textContent=keyLog.join('\n'); }
-window.addEventListener('keydown',e=>{ if(document.getElementById('test').style.display!=='none') pushKeyLog('keydown: '+e.code+' ('+e.key+')'); });
-window.addEventListener('keyup',e=>{ if(document.getElementById('test').style.display!=='none') pushKeyLog('keyup: '+e.code); });
-window.addEventListener('mousedown',e=>{ if(document.getElementById('test').style.display!=='none') pushKeyLog('mousedown: button='+e.button); });
-function clearKeyLog(){ keyLog.length=0; document.getElementById('key-log').textContent='Waiting for input...'; }
+const keyLog=[];
+function pushKeyLog(s){ keyLog.unshift(new Date().toLocaleTimeString()+' '+s); if(keyLog.length>40) keyLog.pop(); const el=document.getElementById('key-log'); if(el) el.textContent=keyLog.join('\n'); }
+const KBD_ROWS=[
+  ['Escape','F1','F2','F3','F4','F5','F6','F7','F8','F9','F10','F11','F12'],
+  ['Backquote','Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8','Digit9','Digit0','Minus','Equal','Backspace'],
+  ['Tab','KeyQ','KeyW','KeyE','KeyR','KeyT','KeyY','KeyU','KeyI','KeyO','KeyP','BracketLeft','BracketRight','Backslash'],
+  ['CapsLock','KeyA','KeyS','KeyD','KeyF','KeyG','KeyH','KeyJ','KeyK','KeyL','Semicolon','Quote','Enter'],
+  ['ShiftLeft','KeyZ','KeyX','KeyC','KeyV','KeyB','KeyN','KeyM','Comma','Period','Slash','ShiftRight'],
+  ['ControlLeft','MetaLeft','AltLeft','Space','AltRight','ControlRight','ArrowLeft','ArrowUp','ArrowDown','ArrowRight']
+];
+const KEY_LABELS={Escape:'Esc',Backquote:'`',Minus:'-',Equal:'=',Backspace:'Bksp',BracketLeft:'[',BracketRight:']',Backslash:'\\',CapsLock:'Caps',Semicolon:';',Quote:"'",Enter:'Enter',ShiftLeft:'Shift',ShiftRight:'Shift',ControlLeft:'Ctrl',ControlRight:'Ctrl',MetaLeft:'Win',AltLeft:'Alt',AltRight:'Alt',Space:'Space',ArrowLeft:'←',ArrowUp:'↑',ArrowDown:'↓',ArrowRight:'→',Tab:'Tab'};
+function keyLabel(code){ return KEY_LABELS[code] || code.replace(/^(Key|Digit)/,''); }
+function buildKeyboard(){
+  const root=document.getElementById('kbd-visual'); if(!root || root.dataset.built) return;
+  root.dataset.built='1';
+  KBD_ROWS.forEach(row=>{
+    const r=mk('div','kbd-row');
+    row.forEach(code=>{
+      const k=mk('div','kbd-key',keyLabel(code));
+      k.dataset.code=code;
+      if(['Backspace','CapsLock','Enter','ShiftLeft','ShiftRight'].includes(code)) k.classList.add('wide');
+      if(code==='Space') k.classList.add('space');
+      if(code==='Tab') k.classList.add('wide');
+      r.appendChild(k);
+    });
+    root.appendChild(r);
+  });
+  const mp=mk('div','mouse-pad');
+  [['0','Left Click'],['1','Middle'],['2','Right Click']].forEach(([b,l])=>{
+    const m=mk('div','mouse-btn',l); m.dataset.mbtn=b; mp.appendChild(m);
+  });
+  root.appendChild(mp);
+}
+function setKeyVisual(code,down){
+  const root=document.getElementById('kbd-visual'); if(!root) return;
+  const k=root.querySelector(`[data-code="${CSS.escape(code)}"]`);
+  if(k){ k.classList.toggle('active',!!down); if(down) k.classList.add('seen'); }
+}
+function setMouseVisual(btn,down){
+  const root=document.getElementById('kbd-visual'); if(!root) return;
+  const m=root.querySelector(`[data-mbtn="${btn}"]`);
+  if(m){ m.classList.toggle('active',!!down); if(down) m.classList.add('seen'); }
+}
+window.addEventListener('keydown',e=>{
+  if(document.getElementById('test').style.display==='none') return;
+  pushKeyLog('keydown: '+e.code+' ('+e.key+')');
+  setKeyVisual(e.code,true);
+  const last=document.getElementById('key-last'); if(last) last.textContent=e.code+' ('+e.key+')';
+});
+window.addEventListener('keyup',e=>{
+  if(document.getElementById('test').style.display==='none') return;
+  pushKeyLog('keyup: '+e.code);
+  setKeyVisual(e.code,false);
+});
+window.addEventListener('mousedown',e=>{
+  if(document.getElementById('test').style.display==='none') return;
+  pushKeyLog('mousedown: button='+e.button);
+  setMouseVisual(String(e.button),true);
+  const last=document.getElementById('mouse-last'); if(last) last.textContent='button '+e.button;
+});
+window.addEventListener('mouseup',e=>{
+  if(document.getElementById('test').style.display==='none') return;
+  setMouseVisual(String(e.button),false);
+});
+function clearKeyLog(){
+  keyLog.length=0;
+  const el=document.getElementById('key-log'); if(el) el.textContent='Waiting for input...';
+  const root=document.getElementById('kbd-visual');
+  if(root){ root.querySelectorAll('.active,.seen').forEach(n=>n.classList.remove('active','seen')); }
+  const kl=document.getElementById('key-last'); if(kl) kl.textContent='none';
+  const ml=document.getElementById('mouse-last'); if(ml) ml.textContent='none';
+}
 
 // Dead pixel
 function paintDeadPixel(){ const el=document.getElementById('dead-pixel'); el.style.background=deadColors[deadIdx]; el.textContent=deadColors[deadIdx]; el.style.color = deadColors[deadIdx]==='#ffffff' ? '#000' : '#fff'; }
@@ -306,6 +406,23 @@ function loadFileToFrame(inputId, frameId, loaderPath, type){
 function loadDos(){ loadFileToFrame('dos-file','dos-frame','/static/emulators/dos.html','dos'); }
 function loadNostalgist(){ loadFileToFrame('nost-file','nost-frame','/static/emulators/nostalgist.html','nostalgist'); }
 function loadRuffle(){ loadFileToFrame('swf-file','ruffle-frame','/static/emulators/ruffle.html','ruffle'); }
+function loadDoom(){ loadFileToFrame('doom-file','doom-frame','/static/emulators/dos.html','dos'); }
+async function loadDoomFromRoms(){
+  const frame=document.getElementById('doom-frame');
+  const candidates=['/roms/doom.jsdos','/roms/DOOM.jsdos','/roms/freedoom.jsdos'];
+  for(const p of candidates){
+    try{
+      const r=await fetch(p);
+      if(!r.ok) continue;
+      const blob=await r.blob();
+      const url=URL.createObjectURL(blob);
+      frame.src='/static/emulators/dos.html';
+      frame.onload=()=>{ frame.contentWindow.postMessage({type:'dos', name:p.split('/').pop(), url}, '*'); };
+      return;
+    }catch(e){}
+  }
+  alert('No doom.jsdos found in roms/. Place doom.jsdos or freedoom.jsdos in the local roms/ folder, or use file picker.');
+}
 
 function bindEvents(){
   const on=(id,fn)=>{ const el=document.getElementById(id); if(el) el.addEventListener('click',fn); };
@@ -325,6 +442,8 @@ function bindEvents(){
   on('btn-clear-keys', clearKeyLog);
   on('btn-dead-start', startDeadPixel);
   on('btn-dead-next', nextDeadPixel);
+  on('btn-load-doom', loadDoom);
+  on('btn-load-doom-roms', loadDoomFromRoms);
   on('btn-load-dos', loadDos);
   on('btn-load-nost', loadNostalgist);
   on('btn-load-ruffle', loadRuffle);
@@ -332,6 +451,7 @@ function bindEvents(){
 }
 
 bindEvents();
+buildKeyboard();
 setInterval(updateStats, 5000);
 updateStats();
 pollGamepads();

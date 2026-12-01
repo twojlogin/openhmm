@@ -71,8 +71,15 @@ OpenHMM is a free, local, read-only hardware dashboard for Lenovo ThinkPad lapto
 
 ## Emulator setup (local, no CDN)
 
-Large engine binaries are not committed. Put files under `src/core/static/emulators/`:
+Large engine binaries are not committed. Run the best-effort local setup:
 
+```bash
+./tools/setup_emulators.sh
+```
+
+It downloads Ruffle/js-dos/Nostalgist engine files locally (when available) and prints status. Libretro cores are still manual (place in `src/core/static/emulators/nostalgist/cores/`).
+
+Manual layout:
 - **DOS (js-dos)**: `js-dos/js-dos.js` (+ assets)
 - **Nostalgist.js**: `nostalgist/nostalgist.umd.js` and cores in `nostalgist/cores/` (e.g. `fbneo_libretro.js/.wasm`, `mame2003_plus_libretro.js/.wasm`)
 - **Ruffle**: `ruffle/ruffle.js` (+ assets)

@@ -42,6 +42,11 @@
   </div>
 
   <div id="hw">
+    <div class="box">
+      <h3>What's inside this computer</h3>
+      <div class="small">Live local readout from DMI/sysfs/proc. No cloud, no telemetry.</div>
+      <div id="hw-summary" class="hw-summary" style="margin-top:12px"><div class="small">Loading...</div></div>
+    </div>
     <div class="grid">
       <div class="box"><h3>Machine</h3><div id="machine-info">...</div><div class="links" id="lenovo-links"></div></div>
       <div class="box"><h3 id="h-fan"></h3><pre id="fan-info"></pre><div class="small" id="fan-note"></div></div>
@@ -97,9 +102,15 @@
     </div>
     <div class="box">
       <h3>Keyboard & Mouse / TrackPoint Tester</h3>
-      <div class="small">Press keys and mouse buttons. This checks events seen by the browser.</div>
-      <div class="row" style="margin:10px 0"><button class="action" id="btn-clear-keys">Clear</button></div>
-      <pre id="key-log" style="min-height:120px">Waiting for input...</pre>
+      <div class="small">Press keys and mouse buttons. Keys light up when detected by the browser. Click inside the box below to focus.</div>
+      <div class="row" style="margin:10px 0">
+        <button class="action" id="btn-clear-keys">Clear</button>
+        <span class="small">Last key: <strong id="key-last">none</strong></span>
+        <span class="small">Mouse: <strong id="mouse-last">none</strong></span>
+      </div>
+      <div id="kbd-visual" class="kbd-visual" tabindex="0" aria-label="Keyboard tester focus area"></div>
+      <div class="small" style="margin-top:8px">Event log</div>
+      <pre id="key-log" style="min-height:100px;margin-top:6px">Waiting for input...</pre>
     </div>
     <div class="box">
       <h3>Display Dead-Pixel Tester</h3>
@@ -116,6 +127,16 @@
     <h3>Sandboxed Offline Retro Emulators</h3>
     <div class="small">Local-only loaders. No CDN, no arbitrary URL fetcher. ROMs/SWFs are loaded from your local file picker or allowlisted <code>roms/</code> directory. Large WASM/core binaries are intentionally not bundled in git; see README for setup.</div>
     <div class="grid" style="margin-top:12px">
+      <div class="box">
+        <h4>Doom (js-dos)</h4>
+        <div class="small">Load a local Doom/Freedoom <code>.jsdos</code> bundle. Put <code>doom.jsdos</code> in <code>roms/</code> or pick a file.</div>
+        <input id="doom-file" type="file" accept=".jsdos,.zip">
+        <div class="row" style="margin-top:8px">
+          <button class="action" id="btn-load-doom">Load Doom file</button>
+          <button class="action" id="btn-load-doom-roms">Load roms/doom.jsdos</button>
+        </div>
+        <iframe id="doom-frame" class="emu-frame" sandbox="allow-scripts allow-pointer-lock"></iframe>
+      </div>
       <div class="box">
         <h4>DOS (js-dos)</h4>
         <div class="small">Load a local .jsdos/.zip bundle.</div>
