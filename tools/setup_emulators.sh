@@ -107,15 +107,32 @@ else
 fi
 
 echo
-echo "== Cores (manual, large) =="
-echo "Place libretro cores in: $EMU/nostalgist/cores/"
-echo "Expected names (by loader default):"
-echo "  fbneo_libretro.js / fbneo_libretro.wasm"
-echo "  fceumm_libretro.js / fceumm_libretro.wasm"
-echo "  snes9x_libretro.js / snes9x_libretro.wasm"
-echo "  mgba_libretro.js / mgba_libretro.wasm"
-echo "  gambatte_libretro.js / gambatte_libretro.wasm"
-echo "You can obtain cores from your own trusted libretro build/source. Do not commit binaries to git."
+echo "== Libretro cores (best-effort download) =="
+CORES=(fbneo fceumm snes9x mgba gambatte)
+for core in "${CORES[@]}"; do
+  JS="$EMU/nostalgist/cores/${core}_libretro.js"
+  WASM="$EMU/nostalgist/cores/${core}_libretro.wasm"
+  if [ -f "$JS" ] && [ -f "$WASM" ]; then
+    echo "[ok] core $core already present"
+    continue
+  fi
+  echo "[try] core $core"
+  ok=0
+  for base in \
+    "https://buildbot.libretro.com/nightly/emscripten/x64/latest" \
+    "https://buildbot.libretro.com/stable/emscripten/x64/latest"; do
+    url="${base}/${core}_libretro.js.zip"
+    if curl -fsSL --retry 2 -o "$TMP/${core}.zip" "$url" 2>/dev/null; then
+      rm -rf "$TMP/${core}_extract" && mkdir -p "$TMP/${core}_extract"
+      if unzip -qo "$TMP/${core}.zip" -d "$TMP/${core}_extract" 2>/dev/null; then
+        find "$TMP/${core}_extract" -name "${core}_libretro.js" -exec cp -f {} "$JS" \;
+        find "$TMP/${core}_extract" -name "${core}_libretro.wasm" -exec cp -f {} "$WASM" \;
+        if [ -f "$JS" ] && [ -f "$WASM" ]; then ok=1; break; fi
+      fi
+    fi
+  done
+  if [ "$ok" = "1" ]; then echo "[ok] core $core installed"; else echo "[warn] core $core not downloaded automatically - place ${core}_libretro.js/.wasm manually"; fi
+done
 echo
 echo "== Doom =="
 echo "Put a Doom/Freedoom js-dos bundle as: $ROOT/roms/doom.jsdos (or pick file in UI)."
