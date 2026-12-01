@@ -129,9 +129,20 @@ def api_security():
         import sec_bridge
     except ImportError:
         from src.core import sec_bridge
-    # Read-only checks; run sequentially to keep behavior simple and safe.
-    result = {name: sec_bridge.run_check(name, 60) for name in sec_bridge.READONLY_SCRIPTS}
-    return jsonify(result)
+    # Read-only checks; run in parallel with short timeout so dashboard doesn't hang.
+    import concurrent.futures
+    names = list(sec_bridge.READONLY_SCRIPTS)
+    with concurrent.futures.ThreadPoolExecutor(max_workers=len(names)) as ex:
+        futs = {ex.submit(sec_bridge.run_check, name, 20): name for name in names}
+        result = {}
+        for fut in concurrent.futures.as_completed(futs):
+            name = futs[fut]
+            try:
+                result[name] = fut.result()
+            except Exception as e:
+                result[name] = {"name": name, "ok": False, "output": f"Bridge error: {e}"}
+    # Keep stable key order
+    return jsonify({name: result.get(name, {"name": name, "ok": False, "output": "Missing result"}) for name in names})
 
 
 @app.get("/api/profiles")
