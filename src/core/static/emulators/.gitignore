@@ -1,0 +1,7 @@
+# Keep loaders/docs, ignore large engine binaries/assets.
+js-dos/
+nostalgist/
+ruffle/
+*.wasm
+*.data
+*.core

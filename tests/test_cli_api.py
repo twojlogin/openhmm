@@ -90,10 +90,12 @@ class TestAPI(unittest.TestCase):
             s.bind(("127.0.0.1", 0))
             port = s.getsockname()[1]
         cls.BASE = f"http://127.0.0.1:{port}"
+        env = os.environ.copy()
+        env["OPENHMM_HOST"] = "127.0.0.1"
+        env["OPENHMM_PORT"] = str(port)
         cls.proc = subprocess.Popen(
-            [PY, "-m", "uvicorn", "app:app", "--host", "127.0.0.1",
-             "--port", str(port)],
-            cwd=CORE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            [PY, "app.py"],
+            cwd=CORE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env)
         up = False
         for _ in range(50):
             try:
@@ -104,7 +106,7 @@ class TestAPI(unittest.TestCase):
                 time.sleep(0.2)
         if not up:
             cls.tearDownClass()
-            raise unittest.SkipTest("uvicorn server did not start (is fastapi/uvicorn installed?)")
+            raise unittest.SkipTest("dashboard server did not start (is flask installed?)")
 
     @classmethod
     def tearDownClass(cls):
@@ -135,7 +137,13 @@ class TestAPI(unittest.TestCase):
     def test_root_has_tab_function(self):
         with urllib.request.urlopen(self.BASE + "/", timeout=10) as r:
             html = r.read().decode("utf-8")
-        self.assertIn("function tab(", html)
+        js = ""
+        try:
+            with urllib.request.urlopen(self.BASE + "/static/app.js", timeout=10) as r:
+                js = r.read().decode("utf-8")
+        except Exception:
+            pass
+        self.assertTrue("function tab(" in html or "function tab(" in js)
 
     def test_root_no_store_header(self):
         with urllib.request.urlopen(self.BASE + "/", timeout=10) as r:
@@ -145,12 +153,24 @@ class TestAPI(unittest.TestCase):
     def test_root_has_lang_toggle(self):
         with urllib.request.urlopen(self.BASE + "/", timeout=10) as r:
             html = r.read().decode("utf-8")
-        self.assertIn("toggleLang", html)
+        js = ""
+        try:
+            with urllib.request.urlopen(self.BASE + "/static/app.js", timeout=10) as r:
+                js = r.read().decode("utf-8")
+        except Exception:
+            pass
+        self.assertTrue("toggleLang" in html or "toggleLang" in js)
 
     def test_root_has_theme_toggle(self):
         with urllib.request.urlopen(self.BASE + "/", timeout=10) as r:
             html = r.read().decode("utf-8")
-        self.assertIn("toggleTheme", html)
+        js = ""
+        try:
+            with urllib.request.urlopen(self.BASE + "/static/app.js", timeout=10) as r:
+                js = r.read().decode("utf-8")
+        except Exception:
+            pass
+        self.assertTrue("toggleTheme" in html or "toggleTheme" in js)
 
     def test_lang_pl_title(self):
         d = self.get("/api/lang/pl")

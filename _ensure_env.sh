@@ -37,9 +37,9 @@ if [ ! -x "$ROOT/.venv/bin/python" ]; then
 fi
 
 if [ -f "$ROOT/requirements.txt" ]; then
-  # Install only when fastapi/uvicorn are missing or requirements are newer than marker
+  # Install only when flask is missing or requirements are newer than marker
   MARK="$ROOT/.venv/.req_installed"
-  if [ ! -f "$MARK" ] || [ "$ROOT/requirements.txt" -nt "$MARK" ] || ! "$ROOT/.venv/bin/python" -c "import fastapi, uvicorn" 2>/dev/null; then
+  if [ ! -f "$MARK" ] || [ "$ROOT/requirements.txt" -nt "$MARK" ] || ! "$ROOT/.venv/bin/python" -c "import flask" 2>/dev/null; then
     echo "[*] Installing dependencies..."
     "$ROOT/.venv/bin/pip" install -q --upgrade pip
     "$ROOT/.venv/bin/pip" install -q -r "$ROOT/requirements.txt"

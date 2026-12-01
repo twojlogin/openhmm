@@ -65,7 +65,8 @@ def main():
     tmax_h = h["temp"]["max"]
     print(f"\n-- HEALTH: {h['overall'].upper()} "
           f"(temp={tmax_h if tmax_h is not None else '?'}C/{h['temp']['status']} "
-          f"fan={h['fan']['status']} wear={h['worst_wear_pct'] if h['worst_wear_pct'] is not None else '?'}%) --")
+          f"fan={h['fan']['status']} battery={h.get('battery_overall','?')} "
+          f"wear={h['worst_wear_pct'] if h['worst_wear_pct'] is not None else '?'}%) --")
     for bn, bi in h["batteries"].items():
         print(f"  {bn}: wear={bi['wear_pct'] if bi['wear_pct'] is not None else '?'}% [{bi['status']}]")
     if a.check:

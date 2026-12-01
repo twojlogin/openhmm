@@ -598,17 +598,234 @@ def assess_health(data: dict | None = None) -> dict:
         bats[name] = {**w, "capacity": cap, "status": bstat}
         if w["wear_pct"] is not None and (worst_wear is None or w["wear_pct"] > worst_wear):
             worst_wear = w["wear_pct"]
-    overall = "ok"
-    for s in [tstat, fstat] + [b["status"] for b in bats.values()]:
+    # Battery wear is reported separately so it does not mask healthy thermals/fan.
+    system_overall = "ok"
+    for s in [tstat, fstat]:
         if s == "crit":
-            overall = "crit"
+            system_overall = "crit"
             break
         if s == "warn":
-            overall = "warn"
-    return {"overall": overall, "temp": {"max": tmax, "status": tstat,
-                                         "warn_thr": warn_thr, "crit_thr": crit_thr},
+            system_overall = "warn"
+    battery_overall = "ok"
+    for b in bats.values():
+        bs = b.get("status", "unknown")
+        if bs == "crit":
+            battery_overall = "crit"
+            break
+        if bs == "warn":
+            battery_overall = "warn"
+    return {"overall": system_overall, "system_overall": system_overall,
+            "battery_overall": battery_overall,
+            "temp": {"max": tmax, "status": tstat,
+                     "warn_thr": warn_thr, "crit_thr": crit_thr},
             "fan": {"status": fstat, "level": fan.get("level"), "speed": fan.get("speed")},
             "batteries": bats, "worst_wear_pct": worst_wear}
+
+
+def get_gpu_info() -> list:
+    """GPU info from /sys/class/drm and lspci fallback. Returns N/A-friendly list."""
+    gpus = []
+    seen = set()
+    for card in sorted(glob.glob("/sys/class/drm/card[0-9]*")):
+        dev = os.path.join(card, "device")
+        if not os.path.isdir(dev):
+            continue
+        vendor = read_dmi_file(os.path.join(dev, "vendor"))
+        device = read_dmi_file(os.path.join(dev, "device"))
+        key = (vendor, device)
+        if key in seen:
+            continue
+        seen.add(key)
+        name = ""
+        uevent = read_dmi_file(os.path.join(dev, "uevent"))
+        for line in uevent.splitlines():
+            if line.startswith("PCI_ID=") or line.startswith("MODALIAS="):
+                pass
+        # Try lspci for human-readable name
+        slot = os.path.basename(os.path.realpath(dev))
+        lspci = _run(["lspci", "-s", slot, "-nn"]) if slot else ""
+        if lspci:
+            name = lspci.split(": ", 1)[-1].strip()
+        gpus.append({
+            "slot": slot or "N/A",
+            "vendor_id": vendor or "N/A",
+            "device_id": device or "N/A",
+            "name": name or "N/A",
+        })
+    if not gpus:
+        # fallback to lspci parsing
+        pci = get_pci_devices()
+        for line in pci.get("gpu", []):
+            gpus.append({"slot": "N/A", "vendor_id": "N/A", "device_id": "N/A", "name": line})
+    return gpus or [{"slot": "N/A", "vendor_id": "N/A", "device_id": "N/A", "name": "N/A"}]
+
+
+def get_storage_info() -> list:
+    """Storage devices from lsblk. Returns N/A-friendly list."""
+    disks = get_disks()
+    out = []
+    for d in disks:
+        if not isinstance(d, dict):
+            continue
+        if "raw" in d:
+            out.append({"name": "N/A", "size": "N/A", "type": "N/A", "model": d.get("raw", "N/A")})
+            continue
+        # lsblk -J returns blockdevices; include disks/partitions sensibly
+        if d.get("type") in ("disk", "nvme", "loop", None):
+            out.append({
+                "name": d.get("name", "N/A"),
+                "size": d.get("size", "N/A"),
+                "type": d.get("type", "N/A"),
+                "model": (d.get("model") or "N/A").strip() if isinstance(d.get("model"), str) else d.get("model", "N/A"),
+                "mountpoint": d.get("mountpoint") or "N/A",
+            })
+    return out or [{"name": "N/A", "size": "N/A", "type": "N/A", "model": "N/A", "mountpoint": "N/A"}]
+
+
+def get_batteries_detail() -> dict:
+    """Per-battery detail including wear/health separate from thermals."""
+    bat_info = get_battery_info()
+    detail = {}
+    for name, bat in bat_info.items():
+        wear = battery_wear(bat)
+        cap = bat.get("capacity")
+        try:
+            cap_i = int(str(cap).rstrip("%")) if cap is not None else None
+        except Exception:
+            cap_i = None
+        status = "unknown"
+        if wear["wear_pct"] is not None:
+            status = "crit" if wear["wear_pct"] >= 40 else "warn" if wear["wear_pct"] >= 20 else "ok"
+        elif cap_i is not None:
+            status = "ok"
+        detail[name] = {
+            **bat,
+            "capacity_pct": cap_i if cap_i is not None else "N/A",
+            "wear_pct": wear["wear_pct"] if wear["wear_pct"] is not None else "N/A",
+            "health_pct": wear["health_pct"] if wear["health_pct"] is not None else "N/A",
+            "wear_status": status,
+        }
+    return detail
+
+
+def _size_to_gib(val) -> float | None:
+    """Parse sizes like '16G', '512G', '1T', '16384 MB' to GiB."""
+    if val is None:
+        return None
+    if isinstance(val, (int, float)):
+        return float(val)
+    s = str(val).strip().upper().replace(" ", "")
+    try:
+        import re as _re
+        m = _re.match(r"^([0-9]+(?:\.[0-9]+)?)(KIB|MIB|GIB|TIB|KB|MB|GB|TB|K|M|G|T|B)?$", s)
+        if not m:
+            return None
+        num = float(m.group(1))
+        unit = m.group(2) or "B"
+        mult = {"B":1/(1024**3),"K":1/(1024**2),"KB":1/(1024**2),"KIB":1/(1024**2),
+                "M":1/1024,"MB":1/1024,"MIB":1/1024,
+                "G":1,"GB":1,"GIB":1,
+                "T":1024,"TB":1024,"TIB":1024}.get(unit)
+        if mult is None:
+            return None
+        return num * mult
+    except Exception:
+        return None
+
+
+def match_profile(hw: dict, profile: dict) -> dict:
+    """Compare detected hardware against a local profile. 100% local."""
+    req = profile.get("requirements", {})
+    cpu = hw.get("cpu", {})
+    mem = hw.get("memory", {})
+    gpus = hw.get("gpu") or []
+    storage = hw.get("storage") or []
+
+    ram_gib = None
+    if mem.get("MemTotal"):
+        try:
+            ram_gib = int(mem["MemTotal"]) / 1024 / 1024
+        except Exception:
+            ram_gib = None
+    disk_gib = None
+    for d in storage:
+        sz = _size_to_gib(d.get("size"))
+        if sz and (disk_gib is None or sz > disk_gib):
+            disk_gib = sz
+
+    gpu_name = " ".join([g.get("name", "") for g in gpus]).lower()
+    cpu_name = (cpu.get("model") or "").lower()
+    cores = cpu.get("cores") or 0
+    threads = cpu.get("threads") or 0
+
+    checks = {}
+
+    # CPU
+    cpu_req = req.get("cpu", {})
+    min_cores = cpu_req.get("min_cores", 0)
+    cpu_keywords = [k.lower() for k in cpu_req.get("keywords_any", [])]
+    cpu_ok = cores >= min_cores if min_cores else True
+    cpu_kw_ok = any(k in cpu_name for k in cpu_keywords) if cpu_keywords else True
+    if not cpu_req:
+        checks["cpu"] = {"status": "unknown", "detail": "No CPU requirement"}
+    elif cpu_ok and cpu_kw_ok:
+        checks["cpu"] = {"status": "green", "detail": f"{cpu.get('model','N/A')} ({cores}C/{threads}T)"}
+    elif cores >= max(1, min_cores - 2):
+        checks["cpu"] = {"status": "yellow", "detail": f"{cpu.get('model','N/A')} ({cores}C/{threads}T) - borderline"}
+    else:
+        checks["cpu"] = {"status": "red", "detail": f"{cpu.get('model','N/A')} ({cores}C/{threads}T)"}
+
+    # RAM
+    ram_req = req.get("ram_gib", {})
+    min_ram = ram_req.get("min", 0)
+    rec_ram = ram_req.get("recommended", min_ram)
+    if not ram_req:
+        checks["ram"] = {"status": "unknown", "detail": "No RAM requirement"}
+    elif ram_gib is None:
+        checks["ram"] = {"status": "yellow", "detail": "RAM unknown"}
+    elif ram_gib >= rec_ram:
+        checks["ram"] = {"status": "green", "detail": f"{ram_gib:.1f} GiB"}
+    elif ram_gib >= min_ram:
+        checks["ram"] = {"status": "yellow", "detail": f"{ram_gib:.1f} GiB (min {min_ram} GiB)"}
+    else:
+        checks["ram"] = {"status": "red", "detail": f"{ram_gib:.1f} GiB (need {min_ram} GiB)"}
+
+    # GPU
+    gpu_req = req.get("gpu", {})
+    gpu_keywords = [k.lower() for k in gpu_req.get("keywords_any", [])]
+    gpu_min_vram = gpu_req.get("min_vram_gib")
+    if not gpu_req:
+        checks["gpu"] = {"status": "unknown", "detail": "No GPU requirement"}
+    elif gpu_keywords and any(k in gpu_name for k in gpu_keywords):
+        checks["gpu"] = {"status": "green", "detail": ", ".join(g.get("name","N/A") for g in gpus)}
+    elif gpus and gpus[0].get("name") not in (None, "N/A"):
+        # No keyword match; if profile needs discrete/VRAM, be conservative
+        if gpu_min_vram:
+            checks["gpu"] = {"status": "yellow", "detail": f"{gpus[0].get('name','N/A')} (VRAM unknown)"}
+        else:
+            checks["gpu"] = {"status": "yellow", "detail": ", ".join(g.get("name","N/A") for g in gpus)}
+    else:
+        checks["gpu"] = {"status": "yellow", "detail": "GPU unknown"}
+
+    # Disk
+    disk_req = req.get("disk_gib", {})
+    min_disk = disk_req.get("min", 0)
+    if not disk_req:
+        checks["disk"] = {"status": "unknown", "detail": "No disk requirement"}
+    elif disk_gib is None:
+        checks["disk"] = {"status": "yellow", "detail": "Disk unknown"}
+    elif disk_gib >= min_disk:
+        checks["disk"] = {"status": "green", "detail": f"{disk_gib:.1f} GiB available/largest disk"}
+    else:
+        checks["disk"] = {"status": "red", "detail": f"{disk_gib:.1f} GiB (need {min_disk} GiB)"}
+
+    overall = "green"
+    vals = [c["status"] for c in checks.values()]
+    if "red" in vals:
+        overall = "red"
+    elif "yellow" in vals or "unknown" in vals:
+        overall = "yellow"
+    return {"profile": profile.get("id"), "name": profile.get("name"), "overall": overall, "checks": checks}
 
 
 def get_all() -> dict:

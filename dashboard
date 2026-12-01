@@ -27,7 +27,7 @@ is_ours() { # $1=port → 0 if this is our OpenHMM (API responds with "machine")
   [[ "$body" == *'"machine"'* ]]
 }
 
-kill_ours() { # $1=port → kill uvicorn/openhmm processes holding the port
+kill_ours() { # $1=port → kill openhmm/flask dashboard processes holding the port
   local pids=""
   if command -v ss >/dev/null 2>&1; then
     pids="$(ss -ltnp 2>/dev/null | grep -E "[:.]$1[[:space:]]" | grep -oP 'pid=\K[0-9]+' | sort -u || true)"
@@ -36,11 +36,11 @@ kill_ours() { # $1=port → kill uvicorn/openhmm processes holding the port
     pids="$(fuser "$1"/tcp 2>/dev/null || true)"
   fi
   if [ -z "$pids" ]; then
-    pids="$(pgrep -f 'uvicorn.*app:app' || true)"
+    pids="$(pgrep -f 'core/app.py|openhmm.*dashboard' || true)"
   fi
   for p in $pids; do
-    # Kill only if it is actually our stack (uvicorn/openhmm), not a foreign server
-    if tr '\0' ' ' < "/proc/$p/cmdline" 2>/dev/null | grep -qE 'uvicorn|openhmm|src.core.app|src/core/app'; then
+    # Kill only if it is actually our stack, not a foreign server
+    if tr '\0' ' ' < "/proc/$p/cmdline" 2>/dev/null | grep -qE 'openhmm|src.core.app|src/core/app|core/app.py'; then
       echo "[*] Stopping old dashboard (pid $p) on port $1..."
       kill "$p" 2>/dev/null || true
     fi
@@ -71,4 +71,4 @@ fi
 
 echo "[*] Dashboard: http://$BIND:$PORT  (Ctrl+C to stop)"
 cd "$ROOT/src/core"
-exec "$OPENHMM_PY" -m uvicorn app:app --host "$BIND" --port "$PORT"
+exec "$OPENHMM_PY" app.py

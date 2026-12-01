@@ -69,10 +69,9 @@ class TestProjectFiles(unittest.TestCase):
     def test_requirements_exists(self):
         self.assertTrue(os.path.exists(os.path.join(ROOT, "requirements.txt")))
 
-    def test_requirements_fastapi(self):
+    def test_requirements_flask(self):
         txt = open(os.path.join(ROOT, "requirements.txt")).read().lower()
-        self.assertIn("fastapi", txt)
-        self.assertIn("uvicorn", txt)
+        self.assertIn("flask", txt)
 
     def test_readme_exists(self):
         self.assertTrue(os.path.exists(os.path.join(ROOT, "README.md")))

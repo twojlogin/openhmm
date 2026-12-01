@@ -10,7 +10,7 @@ readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "MIT"}
 authors = [{name = "Arek (H5N1) & contributors"}]
-dependencies = ["fastapi>=0.100", "uvicorn[standard]>=0.23"]
+dependencies = ["flask>=3.0"]
 [project.scripts]
 openhmm = "core.cli:main"
 openhmm-serve = "core.app:serve"

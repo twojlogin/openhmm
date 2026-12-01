@@ -4,77 +4,84 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
 
-OpenHMM is a free, local, read-only hardware dashboard for Lenovo ThinkPad laptops running Linux. It shows what matters at a glance: temperatures, fan status, battery health, model information, FRU part numbers, and repair steps.
+OpenHMM is a free, local, read-only hardware dashboard for Lenovo ThinkPad laptops running Linux. It shows live hardware health, repair info, local hardware testers, and offline tools — without cloud, telemetry, or external API calls.
 
 > Want to see it in action? Record a quick demo with `./demo.sh` (X11 + ffmpeg) and attach `demo.gif` to your PR/issue.
-
-No accounts, no telemetry, no cloud. Just Python and your hardware.
 
 ## Quick start
 
 ```bash
-./install.sh          # one-command setup: checks Python, creates .venv, installs deps
+./install.sh            # one-command setup: checks Python, creates .venv, installs deps
 # ./install.sh --clean  # optional: remove .venv/caches and reinstall from scratch
-./status              # terminal summary: ✅ / ⚠️ / ❌
-./dashboard           # web UI: http://localhost:5066 (Hardware / Repair tabs)
+./status                # terminal summary
+./dashboard             # local web UI: http://127.0.0.1:5066
 ```
 
 > You can also run `./install` (same as `./install.sh`). If you downloaded a ZIP and lost executable bits, use `bash install.sh`.
 
 ## What you get
 
-- **Model detection** from DMI (for example `20AN -> ThinkPad T440p`)
-- **Live sensors** from `hwmon` (temperatures, limits from the kernel)
-- **Fan status** from `thinkpad_acpi` / thinkfan
-- **Battery status** including capacity, wear estimate, and cycle count when available
-- **CPU and memory** summary
-- **FRU / repair info** with part numbers and disassembly steps from Lenovo HMM references
-- **Security bridge** (read-only) to external security-rocket scripts, if configured
+- **Under the Hood**: DMI/model, BIOS, CPU, RAM, GPU (`/sys/class/drm` + `lspci` fallback), storage (`lsblk`), live temps, fan RPM, and per-battery wear/health reported separately from thermals/fan.
+- **Can I Run It (100% local)**: compares detected hardware against local JSON profiles (`src/data/profiles.json`) for classic/retro, emulators, and local LLM presets. No external API calls.
+- **Interactive Hardware Testers (local JS, no CDN)**:
+  - Gamepad tester (`navigator.getGamepads()` + `requestAnimationFrame`)
+  - Audio L/R/stereo test tones + mic meter (Web Audio API, no external audio files)
+  - Keyboard/mouse/TrackPoint event tester
+  - Display dead-pixel fullscreen color cycler
+- **Sandboxed Offline Retro Emulators**: local loader pages for DOS (`js-dos`), Arcade/Consoles (`Nostalgist.js` with local `resolveCoreJs`/`resolveCoreWasm`), and Flash (`Ruffle`). Large WASM/core binaries are not bundled in git.
+- **FRU / Repair**: part numbers, localized EN/PL descriptions/steps, official Lenovo HMM/support links.
+- **Security Bridge**: read-only integration with `tools/security-rocket` (`preflight_check.sh`, `system_check.sh`, `security_report.sh`).
 
-## Health check
-
-```bash
-./status --check   # prints CHECK: ok/warn/crit, exit code 0/1/2
-```
-
-`./status` also reports battery wear (`wear%` = current full capacity vs. factory design capacity). Temperature thresholds come from kernel-reported limits when available, with safe fallbacks otherwise.
-
-The same verdict is exposed as JSON at `http://localhost:5066/api/health`.
-
-## CLI options
+## CLI
 
 ```bash
-./status                 # human-readable summary (English by default)
+./status                 # human-readable summary (English default)
 ./status --lang pl       # Polish output
 ./status --json          # include raw JSON payload
 ./status --full          # full hardware inventory
 ./status --sec           # read-only security-rocket reports
-./status --check         # script-friendly health verdict
+./status --check         # script-friendly health verdict (exit 0/1/2)
 ```
 
 ## API endpoints
 
 | Endpoint | Description |
 |---|---|
-| `GET /api/hardware` | Machine, sensors, fan, battery, CPU, memory, distro |
-| `GET /api/health` | Health verdict (ok/warn/crit/unknown) |
+| `GET /api/hardware` | Machine, sensors, fan, battery, CPU, memory, distro, GPU, storage, batteries_detail |
+| `GET /api/health` | Health verdict; battery wear reported separately from system thermals/fan |
 | `GET /api/inventory` | Full hardware inventory |
 | `GET /api/inventory?show_serial=true` | Inventory including serials/UUIDs |
-| `GET /api/fru/{model}` | FRU / repair data for a model |
+| `GET /api/fru/{model}?lang=en|pl` | FRU/repair data with localized fields |
 | `GET /api/lang/{lang}` | UI strings (`en` or `pl`) |
 | `GET /api/readme/{lang}` | README content (`en` or `pl`) |
 | `GET /api/security` | Read-only security-rocket bridge output |
+| `GET /api/profiles` | Local Can I Run It profiles |
+| `POST /api/can-i-run` | Match detected hardware against a local profile (`{"profile_id":"..."}`) |
+| `GET /api/roms` | List allowlisted files in local `roms/` directory |
+| `GET /roms/<filename>` | Serve allowlisted local ROM/SWF file (no arbitrary path/URL fetch) |
 
-## Language
+## Security notes
 
-English is the default. Polish is available via `--lang pl` in the CLI and the language toggle in the web UI.
+- Dashboard binds to **`127.0.0.1`** by default, `debug=False`.
+- No `shell=True`, no `eval`, no `exec` on user-supplied input. System commands use argv lists.
+- Jinja2 autoescaping is enabled; dynamic data is rendered safely. External Lenovo links use `https://` with `rel="noopener noreferrer"`.
+- Missing `/sys`/`/proc` sensors/files return `N/A` instead of crashing views.
+- Security headers include `X-Content-Type-Options: nosniff` and a restrictive CSP (`default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; ...; object-src 'none'`).
+- The bundled `tools/security-rocket/` integration is **read-only**. Modifying scripts are blocked by `src/core/sec_bridge.py`.
 
-## Safety notes
+## Emulator setup (local, no CDN)
 
-- The hardware dashboard is **read-only** — it does not modify your system.
-- The bundled `tools/security-rocket/` integration is **read-only**: OpenHMM only runs `preflight_check.sh`, `system_check.sh`, and `security_report.sh`. Modifying scripts are intentionally blocked by `src/core/sec_bridge.py`.
-- `security-rocket` hardening scripts can change SSH/UFW/system settings. Run them manually, keep physical/console access, and read `tools/security-rocket/README.md` first.
-- Override auto-detection with `OPENHMM_SEC_DIR=/path/to/security-rocket`.
+Large engine binaries are not committed. Put files under `src/core/static/emulators/`:
+
+- **DOS (js-dos)**: `js-dos/js-dos.js` (+ assets)
+- **Nostalgist.js**: `nostalgist/nostalgist.umd.js` and cores in `nostalgist/cores/` (e.g. `fbneo_libretro.js/.wasm`, `mame2003_plus_libretro.js/.wasm`)
+- **Ruffle**: `ruffle/ruffle.js` (+ assets)
+
+Nostalgist loaders use local resolvers:
+- `resolveCoreJs(core) => /static/emulators/nostalgist/cores/${core}_libretro.js`
+- `resolveCoreWasm(core) => /static/emulators/nostalgist/cores/${core}_libretro.wasm`
+
+ROMs/SWFs can be loaded from the browser file picker (Blob URL) or placed in local `roms/` (allowlisted extensions only).
 
 ## Development
 

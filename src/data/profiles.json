@@ -1,0 +1,59 @@
+{
+  "profiles": [
+    {
+      "id": "retro-doom",
+      "name": "Classic Linux / Retro (DOOM, Quake, 2D indie)",
+      "category": "retro",
+      "requirements": {
+        "cpu": {"min_cores": 1},
+        "ram_gib": {"min": 1, "recommended": 2},
+        "gpu": {"keywords_any": ["intel", "amd", "radeon", "nvidia", "graphics", "vga"]},
+        "disk_gib": {"min": 2}
+      }
+    },
+    {
+      "id": "emudolphin",
+      "name": "Dolphin (GameCube/Wii, light settings)",
+      "category": "emulator",
+      "requirements": {
+        "cpu": {"min_cores": 4, "keywords_any": ["i5", "i7", "ryzen", "xeon", "core"]},
+        "ram_gib": {"min": 4, "recommended": 8},
+        "gpu": {"keywords_any": ["intel", "amd", "radeon", "nvidia", "iris", "uhd"]},
+        "disk_gib": {"min": 5}
+      }
+    },
+    {
+      "id": "emupcsx2",
+      "name": "PCSX2 (PS2, light settings)",
+      "category": "emulator",
+      "requirements": {
+        "cpu": {"min_cores": 4, "keywords_any": ["i5", "i7", "ryzen", "core"]},
+        "ram_gib": {"min": 4, "recommended": 8},
+        "gpu": {"keywords_any": ["intel", "amd", "radeon", "nvidia", "iris", "uhd"]},
+        "disk_gib": {"min": 5}
+      }
+    },
+    {
+      "id": "llm-3b",
+      "name": "Local LLM 3B Q4 (CPU/RAM focused)",
+      "category": "llm",
+      "requirements": {
+        "cpu": {"min_cores": 4},
+        "ram_gib": {"min": 8, "recommended": 16},
+        "gpu": {"keywords_any": ["intel", "amd", "radeon", "nvidia", "apple"]},
+        "disk_gib": {"min": 10}
+      }
+    },
+    {
+      "id": "llm-7b",
+      "name": "Local LLM 7B Q4 (16 GB RAM recommended)",
+      "category": "llm",
+      "requirements": {
+        "cpu": {"min_cores": 6},
+        "ram_gib": {"min": 16, "recommended": 32},
+        "gpu": {"keywords_any": ["nvidia", "radeon", "amd", "intel arc"], "min_vram_gib": 6},
+        "disk_gib": {"min": 20}
+      }
+    }
+  ]
+}

@@ -165,7 +165,9 @@ class TestAssessHealth(unittest.TestCase):
                                  "energy_full_design": 100.0}}
         h = sr.assess_health(d)
         self.assertEqual(h["batteries"]["BAT0"]["status"], "crit")
-        self.assertEqual(h["overall"], "crit")
+        # Battery wear is reported separately; it should not mask healthy thermals/fan.
+        self.assertEqual(h["overall"], "ok")
+        self.assertEqual(h["battery_overall"], "crit")
         self.assertEqual(h["worst_wear_pct"], 50.0)
 
     def test_no_battery_ok(self):
@@ -191,10 +193,12 @@ class TestCliCheckFlag(unittest.TestCase):
 class TestHealthApi(unittest.TestCase):
     def test_api_health(self):
         port = free_port()
+        env = os.environ.copy()
+        env["OPENHMM_HOST"] = "127.0.0.1"
+        env["OPENHMM_PORT"] = str(port)
         proc = subprocess.Popen(
-            [PY, "-m", "uvicorn", "app:app", "--host", "127.0.0.1",
-             "--port", str(port)],
-            cwd=CORE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            [PY, "app.py"],
+            cwd=CORE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env)
         try:
             base = f"http://127.0.0.1:{port}"
             up = False
@@ -206,7 +210,7 @@ class TestHealthApi(unittest.TestCase):
                 except Exception:
                     time.sleep(0.2)
             if not up:
-                self.skipTest("uvicorn server did not start (is fastapi/uvicorn installed?)")
+                self.skipTest("dashboard server did not start (is flask installed?)")
             with urllib.request.urlopen(base + "/api/health", timeout=30) as r:
                 self.assertEqual(r.status, 200)
                 d = json.loads(r.read().decode("utf-8"))
