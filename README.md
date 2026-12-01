@@ -22,15 +22,15 @@ OpenHMM is a free, local, read-only hardware dashboard for Lenovo ThinkPad lapto
 ## What you get
 
 - **Under the Hood**: DMI/model, BIOS, CPU, RAM, GPU (`/sys/class/drm` + `lspci` fallback), storage (`lsblk`), live temps, fan RPM, and per-battery wear/health reported separately from thermals/fan.
-- **Can I Run It (100% local)**: compares detected hardware against local JSON profiles (`src/data/profiles.json`) for classic/retro, emulators, and local LLM presets. No external API calls.
+- **Can I Run It (100% local)**: compares detected hardware against local JSON profiles (`src/data/profiles.json`) for classic/retro and emulator scenarios. No external API calls. Select a profile and get a green/yellow/red verdict.
 - **Interactive Hardware Testers (local JS, no CDN)**:
   - Gamepad tester (`navigator.getGamepads()` + `requestAnimationFrame`)
   - Audio L/R/stereo test tones + mic meter (Web Audio API, no external audio files)
   - Keyboard/mouse/TrackPoint event tester
   - Display dead-pixel fullscreen color cycler
-- **Sandboxed Offline Retro Emulators**: local loader pages for DOS (`js-dos`), Arcade/Consoles (`Nostalgist.js` with local `resolveCoreJs`/`resolveCoreWasm`), and Flash (`Ruffle`). Large WASM/core binaries are not bundled in git.
+- **Sandboxed Offline Retro Emulators**: local loader pages for DOS (`js-dos`), Arcade/Consoles (`Nostalgist.js` with local `resolveCoreJs`/`resolveCoreWasm`), and Flash (`Ruffle`). Clickable `roms/` list, controls/keybinding hints, and local setup script. Large WASM/core binaries are not bundled in git.
 - **FRU / Repair**: part numbers, localized EN/PL descriptions/steps, official Lenovo HMM/support links.
-- **Security Bridge**: read-only integration with `tools/security-rocket` (`preflight_check.sh`, `system_check.sh`, `security_report.sh`).
+- **Security Bridge**: read-only integration with `tools/security-rocket`. You can run checks in-app or generate a report manually with `./tools/run_security_report.sh` and load the JSON in the dashboard (no sudo/password prompt in the web UI).
 
 ## CLI
 
@@ -67,7 +67,7 @@ OpenHMM is a free, local, read-only hardware dashboard for Lenovo ThinkPad lapto
 - Jinja2 autoescaping is enabled; dynamic data is rendered safely. External Lenovo links use `https://` with `rel="noopener noreferrer"`.
 - Missing `/sys`/`/proc` sensors/files return `N/A` instead of crashing views.
 - Security headers include `X-Content-Type-Options: nosniff` and a restrictive CSP (`default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; ...; object-src 'none'`).
-- The bundled `tools/security-rocket/` integration is **read-only**. Modifying scripts are blocked by `src/core/sec_bridge.py`.
+- The bundled `tools/security-rocket/` integration is **read-only**. Modifying scripts are blocked by `src/core/sec_bridge.py`. For sudo-requiring checks, use `./tools/run_security_report.sh` and load the generated JSON in the dashboard.
 
 ## Emulator setup (local, no CDN)
 
@@ -77,7 +77,7 @@ Large engine binaries are not committed. Run the best-effort local setup:
 ./tools/setup_emulators.sh
 ```
 
-It downloads Ruffle/js-dos/Nostalgist engine files locally (when available) and prints status. Libretro cores are still manual (place in `src/core/static/emulators/nostalgist/cores/`).
+It downloads Ruffle/js-dos/Nostalgist engine files and attempts to download common libretro cores locally (best-effort). If a core cannot be downloaded, place it manually in `src/core/static/emulators/nostalgist/cores/`.
 
 Manual layout:
 - **DOS (js-dos)**: `js-dos/js-dos.js` (+ assets)

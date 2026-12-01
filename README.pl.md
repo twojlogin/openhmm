@@ -1,45 +1,90 @@
-# OpenHMM — ThinkPad Przychodnia / ThinkPad Doctor
+# OpenHMM — ThinkPad Doctor
 
-Masz starego ThinkPada i Linuxa (Mint / Ubuntu)? Zacznij tutaj.
+[![CI](https://github.com/twojlogin/openhmm/actions/workflows/ci.yml/badge.svg)](https://github.com/twojlogin/openhmm/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![Python](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
 
-**Co to jest:** darmowy, lokalny panel który mówi Ci wprost co boli Twój komputer —
-temperatury, wentylator, bateria, model + numery części FRU i kroki naprawy po polsku.
-Bez kont, bez telemetrii, bez internetu. Tylko Python + Twój sprzęt.
+OpenHMM to darmowy, lokalny panel sprzętowy dla laptopów Lenovo ThinkPad z Linuxem. Pokazuje stan sprzętu, naprawy FRU/HMM, lokalne testery i narzędzia offline — bez chmury, telemetrii i zewnętrznych API.
 
-**Czy to dla Ciebie?**
-
-- Masz ThinkPada (T/X/W/P/E/L, stare T420–T480 też) z Linuxem → TAK
-- Wentylator wyje, grzeje się, bateria pada, nie wiesz jaką część kupić → TAK
-- Chcesz klikać w chmurze i zakładać konto → NIE, to nie to narzędzie
-
-**3 komendy dla laika:**
+## Szybki start
 
 ```bash
-./install.sh   # raz: stawia środowisko
-./status       # tekst w terminalu: ✅ / ⚠️ / ❌
-./dashboard    # strona: http://localhost:5066 (zakładki Sprzęt / Naprawa)
+./install.sh            # instalacja: sprawdza Pythona, tworzy .venv, instaluje zależności
+./status                # podsumowanie w terminalu
+./dashboard             # lokalny panel web: http://127.0.0.1:5066
 ```
 
-**Co dostaniesz:** model z DMI (np. `20AN → ThinkPad T440p`), temperatury z hwmon,
-stan thinkfan, baterię %, CPU/RAM + FRU i kroki demontażu z oryginalnego HMM Lenovo.
+> Możesz też użyć `./install`. Jeśli pobrałeś ZIP i zgubiły się bity wykonywalności: `bash install.sh`.
 
-**Zdrowie jednym rzutem:**
+## Co dostajesz
+
+- **Co jest w tym komputerze / Pod maską**: model/DMI, BIOS, CPU, RAM, GPU (`/sys/class/drm` + fallback `lspci`), dyski (`lsblk`), temperatury na żywo, RPM wentylatora, osobno zużycie baterii (nie maskuje stanu termicznego/wentylatora).
+- **Czy to pójdzie (100% lokalnie)**: porównuje wykryty sprzęt z lokalnymi profilami JSON (`src/data/profiles.json`) dla retro/emulatorów. Bez zewnętrznych API. Wynik zielony/żółty/czerwony.
+- **Testery sprzętu (lokalny JS, bez CDN)**:
+  - Gamepad (`navigator.getGamepads()` + `requestAnimationFrame`)
+  - Audio L/P/Stereo + miernik mikrofonu (Web Audio API)
+  - Klawiatura, mysz / TrackPoint (wizualne podświetlanie klawiszy)
+  - Martwe piksele (pełnoekranowy cykl kolorów)
+- **Emulatory retro offline (sandbox)**: lokalne loadery DOS (`js-dos`), Arcade/Konsole (`Nostalgist.js` z lokalnym `resolveCoreJs`/`resolveCoreWasm`) i Flash (`Ruffle`). Klikalna lista `roms/`, podpowiedzi sterowania. Duże binaria WASM/core nie są w git.
+- **FRU / Naprawa**: numery części, opisy/kroki PL/EN, oficjalne linki Lenovo HMM/support.
+- **Security Bridge**: integracja read-only z `tools/security-rocket`. Możesz uruchomić checki w aplikacji albo wygenerować raport ręcznie: `./tools/run_security_report.sh`, a potem wczytać JSON w dashboardzie (bez sudo/hasła w UI).
+
+## CLI
 
 ```bash
-./status --check   # jedna linijka: CHECK: ok/warn/crit + kod wyjścia 0/1/2
+./status                 # podsumowanie (domyślnie EN)
+./status --lang pl       # po polsku
+./status --json          # surowy JSON
+./status --full          # pełny inwentarz sprzętu
+./status --sec           # raporty security-rocket (read-only)
+./status --check         # werdykt dla skryptów (exit 0/1/2)
 ```
 
-`HEALTH` w zwykłym `./status` mówi też ile baterii realnie zostało
-(`wear%` — pojemność dziś vs fabryka). Progi temperatury bierze z kernela,
-nie z głowy. A w przeglądarce jest adres `http://localhost:5066/api/health`
-z tym samym werdyktem w formacie dla programów.
+## API
 
-> ⚠️ Osobny moduł hardeningu (`security-rocket`) zmienia SSH/UFW — najpierw
-> `preflight_check.sh`, miej fizyczny dostęp do maszyny. Dashboard sprzętowy
-> (ten folder) niczego nie zmienia, tylko czyta.
+| Endpoint | Opis |
+|---|---|
+| `GET /api/hardware` | Maszyna, sensory, wentylator, bateria, CPU, RAM, distro, GPU, storage, batteries_detail |
+| `GET /api/health` | Werdykt zdrowia; zużycie baterii osobno od thermals/fan |
+| `GET /api/inventory` | Pełny inwentarz sprzętu |
+| `GET /api/fru/{model}?lang=en|pl` | Dane FRU/naprawy |
+| `GET /api/lang/{lang}` | Teksty UI (`en` lub `pl`) |
+| `GET /api/security` | Wynik bridge security-rocket (read-only) |
+| `GET /api/profiles` | Lokalne profile Can I Run It |
+| `POST /api/can-i-run` | Dopasowanie sprzętu do profilu (`{"profile_id":"..."}`) |
+| `GET /api/roms` | Lista plików w allowlistowanym `roms/` |
+| `GET /roms/<filename>` | Serwowanie pliku z `roms/` (bez dowolnych ścieżek/URL) |
 
-EN version: see `README.md`. Domyślny język: **angielski** (`--lang pl` / przycisk PL w web).
+## Bezpieczeństwo
 
-## Klimat
+- Dashboard nasłuchuje domyślnie na **`127.0.0.1`**, `debug=False`.
+- Brak `shell=True`, `eval`, `exec` na danych użytkownika. Komendy systemowe przez listy argv.
+- Jinja2 autoescaping, bezpieczne renderowanie danych. Zewnętrzne linki Lenovo: `https://` + `rel="noopener noreferrer"`.
+- Brakujące pliki `/sys`/`/proc` zwracają `N/A`, nie crash.
+- Nagłówki: `X-Content-Type-Options: nosniff`, restrykcyjne CSP (`object-src 'none'`).
+- `tools/security-rocket/` jest **read-only**. Skrypty modyfikujące są blokowane przez `src/core/sec_bridge.py`.
+- Dla checków wymagających sudo: `./tools/run_security_report.sh` → wczytaj JSON w zakładce Security.
 
-Projekt zrodzony na ThinkPadzie T440p, w duchu zasady: **wolność to otwarty kod.**
+## Emulatory (lokalnie, bez CDN)
+
+Duże binaria nie są w git. Uruchom:
+
+```bash
+./tools/setup_emulators.sh
+```
+
+Skrypt pobiera lokalnie Ruffle/js-dos/Nostalgist i próbuje pobrać popularne rdzenie libretro (best-effort). Jeśli rdzeń się nie pobierze, włóż go ręcznie do `src/core/static/emulators/nostalgist/cores/`.
+
+ROM-y/bundle (`.jsdos`, `.zip`, `.nes`, `.sfc`, `.gba`, `.swf` itd.) włóż do `roms/` albo wybierz plikiem w UI.
+
+## Rozwój
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+PYTHONPATH=src .venv/bin/python -m pytest
+```
+
+## Licencja
+
+MIT — zobacz [LICENSE](LICENSE).
