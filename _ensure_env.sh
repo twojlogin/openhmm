@@ -11,7 +11,12 @@ need_python() {
 }
 
 if need_python; then
-  echo "[*] python3>=3.10 not found, trying to install..."
+  echo "[*] python3>=3.10 not found."
+  if [ ! -t 0 ]; then
+    echo "[!] No TTY for password prompt. Install Python>=3.10 + python3-venv manually, then run ./dashboard again."
+    exit 1
+  fi
+  echo "[*] Trying to install (may ask for sudo password)..."
   if command -v apt >/dev/null 2>&1; then
     sudo apt update && sudo apt install -y python3 python3-pip python3-venv
   elif command -v dnf >/dev/null 2>&1; then
