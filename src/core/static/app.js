@@ -79,6 +79,76 @@ function renderFru(f){
   box.appendChild(grid);
 }
 
+function addRawDetails(parent, obj){
+  const d=document.createElement('details'); d.className='raw';
+  const s=document.createElement('summary'); s.textContent='Raw JSON'; d.appendChild(s);
+  const p=document.createElement('pre'); p.textContent=JSON.stringify(obj,null,2); d.appendChild(p);
+  parent.appendChild(d);
+}
+
+function renderSensors(sensors){
+  const el=document.getElementById('sensor-info'); el.textContent='';
+  const names=Object.keys(sensors||{});
+  if(!names.length){ el.appendChild(mk('div','muted','No sensor data (N/A).')); return; }
+  const wrap=mk('div','table-wrap');
+  const table=document.createElement('table'); table.className='table';
+  const thead=document.createElement('thead'); const hr=document.createElement('tr');
+  ['Sensor','Reading','Value','Limit'].forEach(h=>{ const th=document.createElement('th'); th.textContent=h; hr.appendChild(th); }); thead.appendChild(hr); table.appendChild(thead);
+  const tb=document.createElement('tbody');
+  names.forEach(name=>{
+    const s=sensors[name]||{}; const temps=s.temperatures||{}; const limits=s.limits||{};
+    const keys=Object.keys(temps);
+    if(!keys.length){ return; }
+    keys.forEach(k=>{
+      const tr=document.createElement('tr');
+      const lim=limits[k]||{};
+      const limTxt = lim.crit?`crit ${lim.crit}°C`: lim.max?`max ${lim.max}°C`:'—';
+      [name,k,`${temps[k]}°C`,limTxt].forEach(v=>{ const td=document.createElement('td'); td.textContent=v; tr.appendChild(td); });
+      tb.appendChild(tr);
+    });
+  });
+  table.appendChild(tb); wrap.appendChild(table); el.appendChild(wrap); addRawDetails(el,sensors);
+}
+
+function renderBatteries(bats){
+  const el=document.getElementById('bat-info'); el.textContent='';
+  const names=Object.keys(bats||{});
+  if(!names.length){ el.appendChild(mk('div','muted','No battery detected (N/A).')); return; }
+  const cards=mk('div','cards');
+  names.forEach(name=>{
+    const b=bats[name]||{}; const card=mk('div','mini');
+    card.appendChild(mk('div',null,name+' — '+(b.model_name||'Battery')));
+    const kv=mk('div','kv'); kv.style.marginTop='8px';
+    const row=(k,v)=>{ kv.appendChild(mk('div','k',k)); kv.appendChild(mk('div',null,String(v??'N/A'))); };
+    row('Status', b.status||'N/A');
+    row('Charge', (b.capacity_pct??b.capacity??'N/A')+'%');
+    row('Wear', (b.wear_pct!=null?b.wear_pct+'%':'N/A'));
+    row('Health', (b.health_pct!=null?b.health_pct+'%':'N/A'));
+    row('Cycles', b.cycle_count??'N/A');
+    row('Power', (b.power_now!=null?b.power_now+' W':'N/A'));
+    card.appendChild(kv);
+    const wear = typeof b.wear_pct==='number'?b.wear_pct:null;
+    const bar=mk('div','bar '+(b.wear_status==='crit'?'crit':b.wear_status==='warn'?'warn':''));
+    const fill=document.createElement('span'); fill.style.width=(wear!=null?Math.max(0,Math.min(100,100-wear)):0)+'%'; bar.appendChild(fill);
+    card.appendChild(mk('div','small','Health remaining')); card.appendChild(bar);
+    card.appendChild(mk('div','small','Wear status: '+(b.wear_status||'unknown')));
+    cards.appendChild(card);
+  });
+  el.appendChild(cards); addRawDetails(el,bats);
+}
+
+function renderUnderHood(d){
+  const el=document.getElementById('under-hood'); el.textContent='';
+  const grid=mk('div','cards');
+  const mkCard=(title,obj)=>{ const c=mk('div','mini'); c.appendChild(mk('h4',null,title)); const kv=mk('div','kv'); Object.entries(obj||{}).forEach(([k,v])=>{ kv.appendChild(mk('div','k',k)); kv.appendChild(mk('div',null, typeof v==='object'?JSON.stringify(v):String(v??'N/A'))); }); c.appendChild(kv); grid.appendChild(c); };
+  mkCard('Machine', {Model:d.machine?.model, Vendor:d.machine?.vendor, BIOS:d.machine?.bios_version, Date:d.machine?.bios_date, Board:d.machine?.board_name});
+  mkCard('CPU / Memory', {CPU:d.cpu?.model, Cores:`${d.cpu?.cores??'N/A'}/${d.cpu?.threads??'N/A'}`, MHz:d.cpu?.mhz??'N/A', RAM_GiB:d.memory?.MemTotal?Math.round(d.memory.MemTotal/1024/1024*10)/10:'N/A'});
+  mkCard('GPU', (d.gpu||[]).reduce((a,g,i)=>{a[`GPU${i}`]=g.name||'N/A'; return a;},{}) || {GPU:'N/A'});
+  mkCard('Storage', (d.storage||[]).reduce((a,s,i)=>{a[s.name||`disk${i}`]=`${s.size||'N/A'} ${s.type||''} ${s.model||''}`.trim(); return a;},{}) || {Storage:'N/A'});
+  mkCard('Fan / Distro', {Fan:`${d.fan?.level??'N/A'} / ${d.fan?.speed??'N/A'} RPM`, Distro:d.distro?.name, Pkg:d.distro?.pkg_manager});
+  el.appendChild(grid); addRawDetails(el,d);
+}
+
 async function updateStats(){
   if(updateStats.busy) return; updateStats.busy=true;
   await loadLang(); await loadHealth();
@@ -101,11 +171,11 @@ async function updateStats(){
     links.appendChild(safeLink('https://pcsupport.lenovo.com/us/en/search?query='+q+'&searchLocation=PSP_DOCS','Lenovo Support Search'));
     links.appendChild(safeLink('https://support.lenovo.com/','Lenovo Support'));
     document.getElementById('fan-note').textContent='thinkpad_acpi /proc/acpi/ibm/fan';
-    document.getElementById('sensor-info').textContent=JSON.stringify(d.sensors||{},null,2);
+    renderSensors(d.sensors||{});
     document.getElementById('fan-info').textContent=(L.level||'Level')+': '+(d.fan.level??'N/A')+' | '+(L.speed||'Speed')+': '+(d.fan.speed??'N/A')+' RPM';
-    document.getElementById('bat-info').textContent=JSON.stringify(d.batteries_detail||d.battery||{},null,2);
+    renderBatteries(d.batteries_detail||d.battery||{});
     const under={machine:d.machine,cpu:d.cpu,memory:{MemTotal:d.memory?.MemTotal,MemAvailable:d.memory?.MemAvailable,SwapTotal:d.memory?.SwapTotal},gpu:d.gpu,storage:d.storage,fan:d.fan,batteries:d.batteries_detail,distro:d.distro,sources:{dmi:'/sys/class/dmi/id/*',hwmon:'/sys/class/hwmon/*',fan:'/proc/acpi/ibm/fan',battery:'/sys/class/power_supply/BAT*',gpu:'/sys/class/drm/*',storage:'lsblk'}};
-    document.getElementById('under-hood').textContent=JSON.stringify(under,null,2);
+    renderUnderHood(under);
     const f=await (await fetch('/api/fru/'+encodeURIComponent(d.machine.model)+'?lang='+lang)).json();
     renderFru(f);
   }catch(e){ document.getElementById('machine-info').textContent='ERR: '+e+' — is the dashboard running?'; }
