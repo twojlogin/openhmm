@@ -189,8 +189,8 @@ def scan_hardware_sensors() -> dict:
                     with open(t_in, "r") as f:
                         val = int(f.read().strip()) / 1000.0
                     # Kernel 7.x: thinkpad_acpi reports non-existent sensors as 0.
-                    # A running laptop never reads 0.0°C — treat as missing sensor, not data.
-                    if val == 0.0:
+                    # Some broken sensors also report small negative values; treat non-positive as invalid.
+                    if val <= 0.0:
                         continue
                     temp_data[label] = round(val, 1)
                     # Real thresholds from the kernel (instead of guessed 85/95).
