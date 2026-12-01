@@ -203,16 +203,37 @@ async function loadProfiles(){
     sel.dataset.loaded='1';
 
     out.textContent='';
+    const ram = hw.memory?.MemTotal ? hw.memory.MemTotal/1024/1024 : 0;
+    const cores = hw.cpu?.cores || 0;
+    const gpuName = (hw.gpu||[]).map(g=>g.name).filter(Boolean).join(', ') || 'N/A';
+    const cpuName = hw.cpu?.model || 'N/A';
+
     const summary=mk('div','verdict');
-    summary.appendChild(mk('div',null,'Detected machine'));
+    summary.appendChild(mk('div',null,'Your machine'));
     const kv=mk('div','kv'); kv.style.marginTop='8px';
     const row=(k,v)=>{ kv.appendChild(mk('div','k',k)); kv.appendChild(mk('div',null,String(v||'N/A'))); };
-    row('Model', (hw.machine?.vendor||'')+' '+(hw.machine?.model||''));
-    row('CPU', hw.cpu?.model||'N/A');
-    row('RAM', hw.memory?.MemTotal ? Math.round(hw.memory.MemTotal/1024/1024*10)/10+' GiB' : 'N/A');
-    row('GPU', (hw.gpu||[]).map(g=>g.name).filter(Boolean).join(', ')||'N/A');
-    row('Disk', (hw.storage||[]).filter(s=>s.type==='disk').map(s=>`${s.name} ${s.size} ${s.model||''}`.trim()).join(' | ')||'N/A');
+    row('Model', ((hw.machine?.vendor||'')+' '+(hw.machine?.model||'')).trim()||'N/A');
+    row('CPU', cpuName);
+    row('RAM', ram ? ram.toFixed(1)+' GiB' : 'N/A');
+    row('GPU', gpuName);
+    row('Disk', (hw.storage||[]).filter(s=>s.type==='disk').map(s=>`${s.name} ${s.size}`).join(' | ')||'N/A');
     summary.appendChild(kv);
+
+    const good=[], mid=[], bad=[];
+    good.push('Web browsing, office, coding, Linux desktop');
+    if(ram >= 8) good.push('Light multitasking, Docker/dev basics'); else mid.push('Multitasking limited by RAM');
+    if(ram >= 16) good.push('Heavier local dev / VMs (depending on CPU)'); else if(ram >= 8) mid.push('VMs/heavier workloads limited by RAM'); else bad.push('VMs and heavy workloads');
+    if(cores >= 4) good.push('Retro games and light emulation'); else mid.push('Emulation may be limited by CPU');
+    if(/nvidia|radeon rx|arc|gtx|rtx/i.test(gpuName)) good.push('GPU-accelerated tasks/gaming (depends on model)'); else mid.push('Modern gaming / GPU-heavy tasks (integrated/older GPU)');
+    if(ram >= 16) mid.push('Local LLMs 7B+ (quantized) — possible but slow on CPU-only'); else mid.push('Local LLMs: small models only (3B or less), CPU-bound');
+    bad.push('Modern AAA gaming, heavy 3D, large local LLMs');
+
+    const verdicts=mk('div','verdict-grid'); verdicts.style.marginTop='10px';
+    const addList=(title,items,cls)=>{ const c=mk('div','verdict-item'); c.appendChild(mk('div',null,title)); const ul=document.createElement('ul'); ul.className='fru-steps'; items.forEach(i=>{ const li=document.createElement('li'); li.textContent=i; ul.appendChild(li); }); c.appendChild(ul); c.className+=' '+cls; verdicts.appendChild(c); };
+    addList('Good fit', good, '');
+    addList('Borderline', mid, '');
+    addList('Not a good fit', bad, '');
+    summary.appendChild(verdicts);
     out.appendChild(summary);
 
     for(const p of profiles){
