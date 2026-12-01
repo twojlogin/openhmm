@@ -126,6 +126,17 @@
   <div class="box" id="emu" style="display:none">
     <h3 id="emu-title">Sandboxed Offline Retro Emulators</h3>
     <div class="small" id="emu-sub">Local-only loaders. No CDN, no arbitrary URL fetcher. ROMs/SWFs are loaded from your local file picker or allowlisted <code>roms/</code> directory. Large WASM/core binaries are intentionally not bundled in git; see README for setup.</div>
+    <div class="row" style="margin:10px 0">
+      <button class="action" id="btn-emu-setup-info">Setup engines</button>
+      <button class="action" id="btn-refresh-roms">Refresh roms/</button>
+    </div>
+    <div id="emu-setup-info" class="small" style="display:none;margin-bottom:10px">Run <code>./tools/setup_emulators.sh</code> to download Ruffle/js-dos/Nostalgist locally. Put libretro cores in <code>src/core/static/emulators/nostalgist/cores/</code>. Put ROMs/bundles in <code>roms/</code>.</div>
+    <div class="small">Files in local <code>roms/</code>: <span id="roms-list">not loaded</span></div>
+    <div class="links small" style="margin:8px 0">
+      <a href="https://archive.org/details/softwarelibrary_msdos_games" target="_blank" rel="noopener noreferrer">Archive.org MS-DOS games</a>
+      <a href="https://archive.org/details/classicpcgames" target="_blank" rel="noopener noreferrer">Archive.org classic PC games</a>
+      <a href="https://freedoom.github.io/download.html" target="_blank" rel="noopener noreferrer">Freedoom (free)</a>
+    </div>
     <div class="grid" style="margin-top:12px">
       <div class="box">
         <h4 id="doom-title">Doom (js-dos)</h4>

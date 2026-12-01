@@ -52,6 +52,9 @@ async function loadLang(){
   set('doom-sub', L.doom_sub);
   set('btn-load-doom', L.doom_load);
   set('btn-load-doom-roms', L.doom_roms);
+  set('btn-emu-setup-info', L.emu_setup_btn);
+  set('btn-refresh-roms', L.emu_refresh_roms);
+  set('emu-setup-info', L.emu_setup_info);
 }
 
 function toggleLang(){ lang = (lang === 'pl' ? 'en' : 'pl'); localStorage.setItem('openhmm-lang', lang); loadLang().then(updateStats); }
@@ -68,6 +71,7 @@ function tab(w){
   if(w==='sec') loadSec();
   if(w==='run') loadProfiles();
   if(w==='test') buildKeyboard();
+  if(w==='emu') loadRomsList();
 }
 
 async function loadHealth(){
@@ -451,6 +455,19 @@ async function loadDoomFromRoms(){
   alert('No doom.jsdos found in roms/. Place doom.jsdos or freedoom.jsdos in the local roms/ folder, or use file picker.');
 }
 
+async function loadRomsList(){
+  const el=document.getElementById('roms-list'); if(!el) return;
+  try{
+    const d=await (await fetch('/api/roms')).json();
+    const files=d.files||[];
+    el.textContent = files.length ? files.join(', ') : '(empty - put allowed files in roms/)';
+  }catch(e){ el.textContent='ERR '+e; }
+}
+function toggleEmuSetup(){
+  const el=document.getElementById('emu-setup-info'); if(!el) return;
+  el.style.display = el.style.display==='none' ? 'block' : 'none';
+}
+
 function bindEvents(){
   const on=(id,fn)=>{ const el=document.getElementById(id); if(el) el.addEventListener('click',fn); };
   on('langbtn', toggleLang);
@@ -474,6 +491,8 @@ function bindEvents(){
   on('btn-load-dos', loadDos);
   on('btn-load-nost', loadNostalgist);
   on('btn-load-ruffle', loadRuffle);
+  on('btn-refresh-roms', loadRomsList);
+  on('btn-emu-setup-info', toggleEmuSetup);
   document.querySelectorAll('[data-tab]').forEach(btn=>btn.addEventListener('click',()=>tab(btn.dataset.tab)));
 }
 

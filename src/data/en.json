@@ -52,5 +52,8 @@
   "doom_title": "Doom (js-dos)",
   "doom_sub": "Load a local Doom/Freedoom .jsdos bundle. Put doom.jsdos in roms/ or pick a file.",
   "doom_load": "Load Doom file",
-  "doom_roms": "Load roms/doom.jsdos"
+  "doom_roms": "Load roms/doom.jsdos",
+  "emu_setup_btn": "Setup engines",
+  "emu_refresh_roms": "Refresh roms/",
+  "emu_setup_info": "Run ./tools/setup_emulators.sh to download Ruffle/js-dos/Nostalgist locally. Put libretro cores in src/core/static/emulators/nostalgist/cores/. Put ROMs/bundles in roms/."
 }
