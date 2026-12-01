@@ -455,12 +455,43 @@ async function loadDoomFromRoms(){
   alert('No doom.jsdos found in roms/. Place doom.jsdos or freedoom.jsdos in the local roms/ folder, or use file picker.');
 }
 
+async function loadRomInto(file, type){
+  const map={dos:{frame:'dos-frame',loader:'/static/emulators/dos.html',msg:'dos'},doom:{frame:'doom-frame',loader:'/static/emulators/dos.html',msg:'dos'},nostalgist:{frame:'nost-frame',loader:'/static/emulators/nostalgist.html',msg:'nostalgist'},ruffle:{frame:'ruffle-frame',loader:'/static/emulators/ruffle.html',msg:'ruffle'}};
+  const t=map[type]; if(!t) return;
+  const frame=document.getElementById(t.frame); if(!frame) return;
+  try{
+    const r=await fetch('/roms/'+encodeURIComponent(file));
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const blob=await r.blob();
+    const url=URL.createObjectURL(blob);
+    frame.src=t.loader;
+    frame.onload=()=>{ frame.contentWindow.postMessage({type:t.msg, name:file, url}, '*'); };
+  }catch(e){ alert('Failed to load ROM: '+e); }
+}
+function guessRomType(name){
+  const n=name.toLowerCase();
+  if(n.endsWith('.swf')) return 'ruffle';
+  if(n.endsWith('.jsdos') || n.endsWith('.zip')) return 'dos';
+  return 'nostalgist';
+}
 async function loadRomsList(){
   const el=document.getElementById('roms-list'); if(!el) return;
   try{
     const d=await (await fetch('/api/roms')).json();
     const files=d.files||[];
-    el.textContent = files.length ? files.join(', ') : '(empty - put allowed files in roms/)';
+    el.textContent='';
+    if(!files.length){ el.textContent='(empty - put allowed files in roms/)'; return; }
+    files.forEach(f=>{
+      const wrap=document.createElement('span'); wrap.style.marginRight='8px';
+      const a=document.createElement('button'); a.className='action'; a.style.padding='2px 8px'; a.style.margin='2px';
+      a.textContent=f;
+      a.title='Load '+f;
+      a.addEventListener('click',()=>{
+        if(f.toLowerCase().includes('doom')) return loadRomInto(f,'doom');
+        loadRomInto(f, guessRomType(f));
+      });
+      wrap.appendChild(a); el.appendChild(wrap);
+    });
   }catch(e){ el.textContent='ERR '+e; }
 }
 function toggleEmuSetup(){
