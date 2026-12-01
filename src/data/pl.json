@@ -55,5 +55,6 @@
   "doom_roms": "Wczytaj roms/doom.jsdos",
   "emu_setup_btn": "Instalacja silników",
   "emu_refresh_roms": "Odśwież roms/",
-  "emu_setup_info": "Uruchom ./tools/setup_emulators.sh, aby pobrać lokalnie Ruffle/js-dos/Nostalgist. Rdzenie libretro włóż do src/core/static/emulators/nostalgist/cores/. ROM-y/bundle włóż do roms/."
+  "emu_setup_info": "Uruchom ./tools/setup_emulators.sh, aby pobrać lokalnie Ruffle/js-dos/Nostalgist. Rdzenie libretro włóż do src/core/static/emulators/nostalgist/cores/. ROM-y/bundle włóż do roms/.",
+  "emu_controls": "Sterowanie / klawisze"
 }

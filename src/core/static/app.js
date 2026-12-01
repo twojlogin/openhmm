@@ -55,6 +55,7 @@ async function loadLang(){
   set('btn-emu-setup-info', L.emu_setup_btn);
   set('btn-refresh-roms', L.emu_refresh_roms);
   set('emu-setup-info', L.emu_setup_info);
+  set('emu-controls-summary', L.emu_controls);
 }
 
 function toggleLang(){ lang = (lang === 'pl' ? 'en' : 'pl'); localStorage.setItem('openhmm-lang', lang); loadLang().then(updateStats); }
@@ -251,82 +252,75 @@ async function loadHelp(){ const el=document.getElementById('help-info'); try{ c
 async function loadSec(){ const el=document.getElementById('sec-info'); el.textContent='...'; try{ const d=await (await fetch('/api/security')).json(); let out=''; Object.keys(d).forEach(k=>{ const st=d[k].status==='not_configured'?'[INFO] ':(d[k].ok?'[OK] ':'[WARN] '); out+=st+k+'\n'+(d[k].output||'').slice(0,4000)+'\n\n'; }); el.textContent=out; }catch(e){ el.textContent='ERR '+e; } }
 
 // Can I Run It
+let _profilesCache=null, _hwCache=null;
+function renderCanISummary(hw){
+  const box=mk('div','verdict');
+  box.appendChild(mk('div',null,'Detected hardware (live)'));
+  const ram = hw.memory?.MemTotal ? hw.memory.MemTotal/1024/1024 : 0;
+  const cores = hw.cpu?.cores || 0;
+  const gpuName = (hw.gpu||[]).map(g=>g.name).filter(Boolean).join(', ') || 'N/A';
+  const disks = (hw.storage||[]).filter(s=>s.type==='disk').map(s=>`${s.name} ${s.size}`).join(' | ') || 'N/A';
+  const kv=mk('div','kv'); kv.style.marginTop='8px';
+  const row=(k,v)=>{ kv.appendChild(mk('div','k',k)); kv.appendChild(mk('div',null,String(v||'N/A'))); };
+  row('Model', ((hw.machine?.vendor||'')+' '+(hw.machine?.model||'')).trim()||'N/A');
+  row('CPU', `${hw.cpu?.model||'N/A'} (${cores}C/${hw.cpu?.threads??'?'}T)`);
+  row('RAM', ram ? ram.toFixed(1)+' GiB' : 'N/A');
+  row('GPU', gpuName);
+  row('Disk', disks);
+  box.appendChild(kv);
+  return box;
+}
+function renderCanIResult(d){
+  const box=mk('div','verdict');
+  const head=mk('div');
+  head.textContent=(d.name||d.profile||'Profile')+' ';
+  head.appendChild(mk('span','badge '+(d.overall==='green'?'ok':d.overall==='red'?'crit':'warn'), (d.overall||'unknown').toUpperCase()));
+  box.appendChild(head);
+  const grid=mk('div','verdict-grid');
+  Object.entries(d.checks||{}).forEach(([k,v])=>{
+    const item=mk('div','verdict-item');
+    const st=v.status==='green'?'ok':v.status==='red'?'crit':'warn';
+    const label=mk('div'); label.textContent=k.toUpperCase()+': '; label.appendChild(mk('span','badge '+st,(v.status||'?').toUpperCase()));
+    item.appendChild(label); item.appendChild(mk('div','small',v.detail||''));
+    grid.appendChild(item);
+  });
+  box.appendChild(grid);
+  return box;
+}
 async function loadProfiles(){
   const sel=document.getElementById('profile-select');
   const out=document.getElementById('can-i-result');
   if(sel.dataset.loaded==='1') return;
-  out.textContent='Detecting hardware and checking profiles...';
+  out.textContent='Detecting hardware...';
   try{
     const [pd, hw] = await Promise.all([
       fetch('/api/profiles').then(r=>r.json()),
       fetch('/api/hardware').then(r=>r.json())
     ]);
-    const profiles=pd.profiles||[];
+    _profilesCache=pd.profiles||[]; _hwCache=hw;
     sel.textContent='';
-    profiles.forEach(p=>{ const o=document.createElement('option'); o.value=p.id; o.textContent=p.name+' ['+p.category+']'; sel.appendChild(o); });
+    _profilesCache.forEach(p=>{ const o=document.createElement('option'); o.value=p.id; o.textContent=p.name+' ['+p.category+']'; sel.appendChild(o); });
     sel.dataset.loaded='1';
-
-    // Run all profile checks first (real API results based on detected hardware)
-    const results=[];
-    for(const p of profiles){
-      const r=await fetch('/api/can-i-run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({profile_id:p.id})});
-      results.push(await r.json());
-    }
-
     out.textContent='';
-    const ram = hw.memory?.MemTotal ? hw.memory.MemTotal/1024/1024 : 0;
-    const cores = hw.cpu?.cores || 0;
-    const gpuName = (hw.gpu||[]).map(g=>g.name).filter(Boolean).join(', ') || 'N/A';
-    const cpuName = hw.cpu?.model || 'N/A';
-    const disks = (hw.storage||[]).filter(s=>s.type==='disk').map(s=>`${s.name} ${s.size}`).join(' | ') || 'N/A';
-
-    const summary=mk('div','verdict');
-    summary.appendChild(mk('div',null,'Detected hardware (live)'));
-    const kv=mk('div','kv'); kv.style.marginTop='8px';
-    const row=(k,v)=>{ kv.appendChild(mk('div','k',k)); kv.appendChild(mk('div',null,String(v||'N/A'))); };
-    row('Model', ((hw.machine?.vendor||'')+' '+(hw.machine?.model||'')).trim()||'N/A');
-    row('CPU', `${cpuName} (${cores}C/${hw.cpu?.threads??'?'}T)`);
-    row('RAM', ram ? ram.toFixed(1)+' GiB' : 'N/A');
-    row('GPU', gpuName);
-    row('Disk', disks);
-    summary.appendChild(kv);
-
-    // Summary derived from actual profile results
-    const good=[], mid=[], bad=[];
-    results.forEach(r=>{
-      const name=r.name||r.profile||'Profile';
-      if(r.overall==='green') good.push(name);
-      else if(r.overall==='red') bad.push(name);
-      else mid.push(name);
-    });
-    const verdicts=mk('div','verdict-grid'); verdicts.style.marginTop='10px';
-    const addList=(title,items)=>{ const c=mk('div','verdict-item'); c.appendChild(mk('div',null,title)); const ul=document.createElement('ul'); ul.className='fru-steps'; (items.length?items:['None']).forEach(i=>{ const li=document.createElement('li'); li.textContent=i; ul.appendChild(li); }); c.appendChild(ul); verdicts.appendChild(c); };
-    addList('Good fit (based on checks)', good);
-    addList('Borderline / check details', mid);
-    addList('Not a good fit', bad);
-    summary.appendChild(verdicts);
-    out.appendChild(summary);
-
-    results.forEach(d=>{
-      const box=mk('div','verdict');
-      const head=mk('div');
-      head.textContent=(d.name||d.profile||'Profile')+' ';
-      const badge=mk('span','badge '+(d.overall==='green'?'ok':d.overall==='red'?'crit':'warn'), (d.overall||'unknown').toUpperCase());
-      head.appendChild(badge);
-      box.appendChild(head);
-      const grid=mk('div','verdict-grid');
-      Object.entries(d.checks||{}).forEach(([k,v])=>{
-        const item=mk('div','verdict-item');
-        const st=v.status==='green'?'ok':v.status==='red'?'crit':'warn';
-        const label=mk('div'); label.textContent=k.toUpperCase()+': '; label.appendChild(mk('span','badge '+st,(v.status||'?').toUpperCase()));
-        item.appendChild(label); item.appendChild(mk('div','small',v.detail||''));
-        grid.appendChild(item);
-      });
-      box.appendChild(grid); out.appendChild(box);
-    });
+    out.appendChild(renderCanISummary(hw));
+    if(_profilesCache[0]){ sel.value=_profilesCache[0].id; await runCanI(); }
   }catch(e){ out.textContent='ERR '+e; }
 }
-async function runCanI(){ document.getElementById('profile-select').dataset.loaded=''; await loadProfiles(); }
+async function runCanI(){
+  const sel=document.getElementById('profile-select');
+  const out=document.getElementById('can-i-result');
+  const id=sel.value;
+  if(!id){ out.textContent='Select a profile.'; return; }
+  out.textContent='Checking...';
+  try{
+    if(!_hwCache) _hwCache=await (await fetch('/api/hardware')).json();
+    const r=await fetch('/api/can-i-run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({profile_id:id})});
+    const d=await r.json();
+    out.textContent='';
+    out.appendChild(renderCanISummary(_hwCache));
+    out.appendChild(renderCanIResult(d));
+  }catch(e){ out.textContent='ERR '+e; }
+}
 
 // Gamepad
 function pollGamepads(){

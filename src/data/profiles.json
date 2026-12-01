@@ -32,28 +32,6 @@
         "gpu": {"keywords_any": ["intel", "amd", "radeon", "nvidia", "iris", "uhd"]},
         "disk_gib": {"min": 5}
       }
-    },
-    {
-      "id": "llm-3b",
-      "name": "Local LLM 3B Q4 (CPU/RAM focused)",
-      "category": "llm",
-      "requirements": {
-        "cpu": {"min_cores": 4},
-        "ram_gib": {"min": 8, "recommended": 16},
-        "gpu": {"keywords_any": ["intel", "amd", "radeon", "nvidia", "apple"]},
-        "disk_gib": {"min": 10}
-      }
-    },
-    {
-      "id": "llm-7b",
-      "name": "Local LLM 7B Q4 (16 GB RAM recommended)",
-      "category": "llm",
-      "requirements": {
-        "cpu": {"min_cores": 6},
-        "ram_gib": {"min": 16, "recommended": 32},
-        "gpu": {"keywords_any": ["nvidia", "radeon", "amd", "intel arc"], "min_vram_gib": 6},
-        "disk_gib": {"min": 20}
-      }
     }
   ]
 }

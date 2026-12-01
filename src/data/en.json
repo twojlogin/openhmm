@@ -55,5 +55,6 @@
   "doom_roms": "Load roms/doom.jsdos",
   "emu_setup_btn": "Setup engines",
   "emu_refresh_roms": "Refresh roms/",
-  "emu_setup_info": "Run ./tools/setup_emulators.sh to download Ruffle/js-dos/Nostalgist locally. Put libretro cores in src/core/static/emulators/nostalgist/cores/. Put ROMs/bundles in roms/."
+  "emu_setup_info": "Run ./tools/setup_emulators.sh to download Ruffle/js-dos/Nostalgist locally. Put libretro cores in src/core/static/emulators/nostalgist/cores/. Put ROMs/bundles in roms/.",
+  "emu_controls": "Controls / keybindings"
 }
