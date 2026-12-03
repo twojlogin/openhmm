@@ -35,8 +35,11 @@ if [ "$CLEAN" -eq 1 ]; then
 fi
 
 # Remove common Python/junk caches (safe, repo-local)
-find "$ROOT" -type d \( -name '__pycache__' -o -name '.pytest_cache' -o -name '.mypy_cache' -o -name '.ruff_cache' -o -name '*.egg-info' \) -prune -exec rm -rf {} + 2>/dev/null || true
-find "$ROOT" -type f \( -name '*.pyc' -o -name '*.pyo' \) -delete 2>/dev/null || true
+find "$ROOT" \( -path "$ROOT/.git" -o -path "$ROOT/.venv" \) -prune -o \
+  -type d \( -name '__pycache__' -o -name '.pytest_cache' -o -name '.mypy_cache' -o -name '.ruff_cache' -o -name '*.egg-info' \) \
+  -prune -exec rm -rf {} + 2>/dev/null || true
+find "$ROOT" \( -path "$ROOT/.git" -o -path "$ROOT/.venv" \) -prune -o \
+  -type f \( -name '*.pyc' -o -name '*.pyo' \) -delete 2>/dev/null || true
 
 # Reuse the shared bootstrap (python check, venv, requirements)
 # shellcheck disable=SC1091

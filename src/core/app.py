@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
+import hmac
 import json
 import os
 from pathlib import Path
+from urllib.parse import urlencode
 
-from flask import Flask, jsonify, render_template, request, send_from_directory
+from flask import Flask, jsonify, make_response, redirect, render_template, request, send_from_directory
 
 try:
     import sys_reader
@@ -24,6 +26,92 @@ ALLOWED_ROM_EXT = {".zip", ".7z", ".nes", ".sfc", ".smc", ".gb", ".gbc", ".gba",
 app = Flask(__name__, template_folder=str(BASE / "templates"), static_folder=str(BASE / "static"))
 app.config["JSON_AS_ASCII"] = False
 app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 0
+
+OPENHMM_TOKEN_COOKIE = "openhmm_token"
+
+
+def _default_token_file() -> Path:
+    base = os.environ.get("XDG_CONFIG_HOME")
+    root = Path(base) if base else Path.home() / ".config"
+    return root / "openhmm" / "dashboard.token"
+
+
+def _read_token_file(path: Path) -> str:
+    try:
+        st = path.stat()
+        if not path.is_file() or st.st_size > 4096:
+            return ""
+        # Best-effort permission warning; do not refuse on weird filesystems.
+        if st.st_mode & 0o077:
+            print(f"[!] WARNING: token file {path} has permissive mode {oct(st.st_mode & 0o777)}; use chmod 600.", flush=True)
+        return path.read_text(encoding="utf-8").strip()
+    except Exception:
+        return ""
+
+
+def _resolve_openhmm_token() -> tuple[str, str]:
+    env_token = os.environ.get("OPENHMM_TOKEN", "").strip()
+    if env_token:
+        return env_token, "env:OPENHMM_TOKEN"
+    file_env = os.environ.get("OPENHMM_TOKEN_FILE", "").strip()
+    if file_env:
+        p = Path(file_env).expanduser()
+        tok = _read_token_file(p)
+        return tok, f"file:{p}"
+    p = _default_token_file()
+    tok = _read_token_file(p)
+    if tok:
+        return tok, f"file:{p}"
+    return "", "none"
+
+
+OPENHMM_TOKEN, OPENHMM_TOKEN_SOURCE = _resolve_openhmm_token()
+
+
+def _token_ok(provided: str | None) -> bool:
+    if not OPENHMM_TOKEN:
+        return True
+    if not provided:
+        return False
+    return hmac.compare_digest(provided, OPENHMM_TOKEN)
+
+
+@app.before_request
+def require_token():
+    if not OPENHMM_TOKEN:
+        return None
+    provided = request.cookies.get(OPENHMM_TOKEN_COOKIE)
+    auth = request.headers.get("Authorization", "")
+    if auth.startswith("Bearer "):
+        provided = auth[7:].strip() or provided
+    provided = request.headers.get("X-OpenHMM-Token") or request.args.get("token") or provided
+    if _token_ok(provided):
+        # Convenience: /?token=... sets cookie and redirects to clean URL.
+        if request.args.get("token") and hmac.compare_digest(request.args.get("token", ""), OPENHMM_TOKEN):
+            args = request.args.to_dict(flat=True)
+            args.pop("token", None)
+            clean = request.path
+            if args:
+                clean = clean + "?" + urlencode(args)
+            resp = make_response(redirect(clean, code=302))
+            secure = request.is_secure
+            resp.set_cookie(OPENHMM_TOKEN_COOKIE, OPENHMM_TOKEN, httponly=True,
+                            samesite="Lax", secure=secure, path="/")
+            return resp
+        return None
+
+    wants_json = request.path.startswith("/api/") or "application/json" in request.headers.get("Accept", "")
+    if wants_json:
+        return jsonify({"error": "unauthorized", "hint": "Set OPENHMM_TOKEN and send Authorization: Bearer <token>, X-OpenHMM-Token, or ?token=..."}), 401
+    body = """<!doctype html><meta charset=utf-8><title>OpenHMM - token required</title>
+<style>body{font-family:system-ui;background:#0b1020;color:#e8eefc;display:grid;place-items:center;height:100vh;margin:0}
+.card{background:#141b33;padding:24px;border-radius:12px;max-width:560px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+input,button{font:inherit;padding:10px 12px;border-radius:8px;border:1px solid #2a355f;background:#0f1630;color:#fff}
+button{cursor:pointer;background:#2d6cdf;border-color:#2d6cdf}code{background:#0f1630;padding:2px 6px;border-radius:6px}</style>
+<div class=card><h2>OpenHMM: wymagany token</h2><p>Ten dashboard jest chroniony tokenem. Ustaw <code>OPENHMM_TOKEN</code> przy starcie i podaj token.</p>
+<form method=get action="/"><input name=token type=password placeholder="Token" autofocus> <button type=submit>Wejdź</button></form>
+<p style="opacity:.8;font-size:14px">API: <code>Authorization: Bearer &lt;token&gt;</code> lub <code>X-OpenHMM-Token</code>.</p></div>"""
+    return make_response(body, 401)
 
 
 @app.after_request
@@ -201,7 +289,21 @@ def index():
 def serve():
     host = os.environ.get("OPENHMM_HOST", "127.0.0.1")
     port = int(os.environ.get("OPENHMM_PORT", "5066"))
-    # Strict local binding, debug off.
+    local_hosts = {"127.0.0.1", "localhost", "::1"}
+    if host not in local_hosts and os.environ.get("OPENHMM_ALLOW_REMOTE") != "1":
+        raise SystemExit(
+            f"[!] Refusing to bind dashboard to non-local host {host!r}.\n"
+            "    Default is 127.0.0.1. If you really want remote access, set "
+            "OPENHMM_ALLOW_REMOTE=1 and understand the security risk."
+        )
+    if host not in local_hosts and not OPENHMM_TOKEN:
+        raise SystemExit(
+            "[!] Refusing remote bind without OPENHMM_TOKEN.\n"
+            "    Set OPENHMM_TOKEN to a strong secret before exposing the dashboard."
+        )
+    if host not in local_hosts:
+        print(f"[!] WARNING: binding to non-local host {host!r} because OPENHMM_ALLOW_REMOTE=1.")
+    # Strict local binding by default, debug off.
     app.run(host=host, port=port, debug=False, use_reloader=False)
 
 

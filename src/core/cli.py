@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """openhmm CLI — quick hardware readout in the terminal. English by default, --lang pl available."""
-import argparse, json, os, sys
+import argparse, json, os, secrets, sys
+from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import sys_reader
 
@@ -22,6 +23,29 @@ def max_cpu_temp(sensors):
                 pass
     return m
 
+def _default_token_file() -> Path:
+    base = os.environ.get("XDG_CONFIG_HOME")
+    root = Path(base) if base else Path.home() / ".config"
+    return root / "openhmm" / "dashboard.token"
+
+
+def _generate_token_file(path: Path) -> str:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    token = secrets.token_urlsafe(32)
+    fd = os.open(str(path), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(token + "\n")
+    except Exception:
+        try:
+            os.close(fd)
+        except Exception:
+            pass
+        raise
+    os.chmod(path, 0o600)
+    return token
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--lang", default="en", choices=["pl", "en"])
@@ -32,7 +56,25 @@ def main():
                     help="Full hardware inventory (GPU/disks/RAM/network/USB/displays/audio/DMI).")
     ap.add_argument("--check", action="store_true",
                     help="Script mode: one-line verdict + exit code (0=ok, 1=warn, 2=crit).")
+    ap.add_argument("--token-generate", action="store_true",
+                    help="Generate a strong dashboard token, save it to the token file (0600), print it once, and exit.")
+    ap.add_argument("--token-path", action="store_true",
+                    help="Print the default dashboard token file path and exit.")
     a = ap.parse_args()
+    if a.token_path:
+        print(_default_token_file())
+        raise SystemExit(0)
+    if a.token_generate:
+        target = Path(os.environ.get("OPENHMM_TOKEN_FILE", "")).expanduser() if os.environ.get("OPENHMM_TOKEN_FILE") else _default_token_file()
+        token = _generate_token_file(target)
+        print(f"Token saved: {target}")
+        print("Permissions: 0600 (owner read/write only)")
+        print("Token (show once, store safely):")
+        print(token)
+        print("\nUse:")
+        print(f"  OPENHMM_TOKEN_FILE={target} ./dashboard")
+        print("or rely on default auto-load from ~/.config/openhmm/dashboard.token")
+        raise SystemExit(0)
     L = load_lang(a.lang)
     import distro as _distro
     print(_distro.BANNER)

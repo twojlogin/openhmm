@@ -12,6 +12,8 @@ build/
 htmlcov/
 .env
 .env.*
+*.token
+.openhmm_token
 .DS_Store
 .idea/
 .vscode/

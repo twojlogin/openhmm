@@ -11,29 +11,27 @@ need_python() {
 }
 
 if need_python; then
-  echo "[*] python3>=3.10 not found."
-  if [ ! -t 0 ]; then
-    echo "[!] No TTY for password prompt. Install Python>=3.10 + python3-venv manually, then run ./dashboard again."
-    exit 1
-  fi
-  echo "[*] Trying to install (may ask for sudo password)..."
+  echo "[!] python3>=3.10 not found."
+  echo "[!] OpenHMM does not install system packages automatically (safety)."
+  echo "    Install Python>=3.10 + venv/pip manually, then run again:"
   if command -v apt >/dev/null 2>&1; then
-    sudo apt update && sudo apt install -y python3 python3-pip python3-venv
+    echo "    sudo apt update && sudo apt install -y python3 python3-pip python3-venv"
   elif command -v dnf >/dev/null 2>&1; then
-    sudo dnf install -y python3 python3-pip
+    echo "    sudo dnf install -y python3 python3-pip"
   elif command -v pacman >/dev/null 2>&1; then
-    sudo pacman -Sy --noconfirm python python-pip
+    echo "    sudo pacman -S --needed python python-pip"
   elif command -v zypper >/dev/null 2>&1; then
-    sudo zypper install -y python3 python3-pip
+    echo "    sudo zypper install -y python3 python3-pip python3-venv"
   elif command -v apk >/dev/null 2>&1; then
-    sudo apk add python3 py3-pip py3-venv
+    echo "    sudo apk add python3 py3-pip py3-venv"
   elif command -v eopkg >/dev/null 2>&1; then
-    sudo eopkg install -y python3 pip
+    echo "    sudo eopkg install -y python3 pip"
   elif command -v xbps-install >/dev/null 2>&1; then
-    sudo xbps-install -y python3 pip
+    echo "    sudo xbps-install -y python3 python3-pip"
   else
-    echo "[!] Unknown package manager. Install Python>=3.10 + venv/pip manually and try again."; exit 1
+    echo "    Install Python>=3.10, python3-venv and pip using your package manager."
   fi
+  exit 1
 fi
 
 if [ ! -x "$ROOT/.venv/bin/python" ]; then

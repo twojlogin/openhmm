@@ -284,9 +284,10 @@ smart_cleaner() {
                 echo "Stare logi usunięte."
                 ;;
             4)
-                echo "Czyszczenie /tmp i /var/tmp..."
-                sudo rm -rf /tmp/* /var/tmp/*
-                echo "/tmp i /var/tmp wyczyszczone."
+                echo "Czyszczenie własnych plików w /tmp i /var/tmp (bez plików innych użytkowników)..."
+                find /tmp -mindepth 1 -maxdepth 1 -user "$(id -u)" -exec rm -rf {} + 2>/dev/null || true
+                find /var/tmp -mindepth 1 -maxdepth 1 -user "$(id -u)" -exec rm -rf {} + 2>/dev/null || true
+                echo "Własne pliki tymczasowe wyczyszczone."
                 ;;
             5)
                 echo "Synchronizacja buforów i czyszczenie cache RAM..."

@@ -11,12 +11,29 @@ import subprocess
 import sys
 
 # Directory with security-rocket scripts.
-# Priority: OPENHMM_SEC_DIR env -> repo-local tools/security-rocket -> not configured.
+# Security: only bundled repo-local scripts are allowed by default. An env override
+# is accepted only when it resolves to the bundled security-rocket directory.
 _REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 _BUNDLED_SEC_DIR = os.path.join(_REPO_ROOT, "tools", "security-rocket")
-SEC_DIR = os.environ.get("OPENHMM_SEC_DIR") or (
-    _BUNDLED_SEC_DIR if os.path.isdir(_BUNDLED_SEC_DIR) else ""
-)
+
+
+def _resolve_sec_dir() -> str:
+    bundled = os.path.realpath(_BUNDLED_SEC_DIR) if os.path.isdir(_BUNDLED_SEC_DIR) else ""
+    env_dir = os.environ.get("OPENHMM_SEC_DIR")
+    if not env_dir:
+        return bundled
+    env_real = os.path.realpath(env_dir)
+    if bundled and env_real == bundled:
+        return bundled
+    print(
+        "[!] Ignoring OPENHMM_SEC_DIR=%r: only bundled %r is allowed."
+        % (env_dir, _BUNDLED_SEC_DIR),
+        file=sys.stderr,
+    )
+    return bundled
+
+
+SEC_DIR = _resolve_sec_dir()
 
 READONLY_SCRIPTS = {
     "preflight": "preflight_check.sh",

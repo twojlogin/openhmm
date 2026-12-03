@@ -11,13 +11,14 @@ OpenHMM is a free, local, read-only hardware dashboard for Lenovo ThinkPad lapto
 ## Quick start
 
 ```bash
-./install.sh            # one-command setup: checks Python, creates .venv, installs deps
+./install.sh            # bootstrap: checks Python, creates .venv, installs deps
 # ./install.sh --clean  # optional: remove .venv/caches and reinstall from scratch
 ./status                # terminal summary
 ./dashboard             # local web UI: http://127.0.0.1:5066
 ```
 
 > You can also run `./install` (same as `./install.sh`). If you downloaded a ZIP and lost executable bits, use `bash install.sh`.
+> If Python >= 3.10 / venv is missing, OpenHMM prints manual install commands and exits — it does **not** install system packages with `sudo` automatically.
 
 ## What you get
 
@@ -41,7 +42,120 @@ OpenHMM is a free, local, read-only hardware dashboard for Lenovo ThinkPad lapto
 ./status --full          # full hardware inventory
 ./status --sec           # read-only security-rocket reports
 ./status --check         # script-friendly health verdict (exit 0/1/2)
+
+# Dashboard token helpers
+./status --token-generate  # generate strong token, save to default token file (0600), print once
+./status --token-path      # print default token file path
+./dashboard --token-generate
+./dashboard --token-path
+
+# Cloudflare Tunnel helpers
+./dashboard --tunnel                 # quick tunnel (ephemeral trycloudflare URL)
+./dashboard --tunnel quick           # same as above
+./dashboard --tunnel named --tunnel-name <name>  # named tunnel (stable hostname)
+./dashboard --tunnel named --tunnel-config ~/.cloudflared/config.yml
 ```
+
+## Dashboard authentication (token)
+
+The dashboard is local-first. By default it binds to `127.0.0.1` and does not require a token. For any non-local exposure, use a token.
+
+### Token sources (priority)
+
+1. `OPENHMM_TOKEN` environment variable
+2. `OPENHMM_TOKEN_FILE` environment variable (path to a file containing the token)
+3. Default file: `$XDG_CONFIG_HOME/openhmm/dashboard.token` or `~/.config/openhmm/dashboard.token`
+
+If a token is configured, all routes are protected (`/`, `/static/*`, `/api/*`, `/roms/*`).
+
+Accepted credentials:
+
+- `Authorization: Bearer <token>`
+- `X-OpenHMM-Token: <token>`
+- `openhmm_token` HttpOnly cookie
+- `?token=<token>` once (sets cookie and redirects to a clean URL)
+
+### Generate and use a token
+
+```bash
+./status --token-generate
+# Token saved: ~/.config/openhmm/dashboard.token
+# Permissions: 0600 (owner read/write only)
+
+OPENHMM_TOKEN_FILE=~/.config/openhmm/dashboard.token ./dashboard
+# or just ./dashboard if you use the default token file path
+```
+
+Browser bootstrap: `http://127.0.0.1:5066/?token=<token>`  
+API example:
+
+```bash
+curl -H "Authorization: Bearer <token>" http://127.0.0.1:5066/api/health
+```
+
+## Safe remote access (recommended: localhost + token + Cloudflare Tunnel)
+
+Do **not** expose the dashboard directly to the internet on `0.0.0.0` unless you fully understand the risk. The preferred pattern is:
+
+1. Keep OpenHMM bound to `127.0.0.1`.
+2. Set a strong token.
+3. Use a tunnel/VPN that provides TLS and access control.
+
+### Option A: Cloudflare Tunnel (good practical default)
+
+Cloudflare Tunnel (`cloudflared`) creates an outbound tunnel from your machine. You do not need router port forwarding.
+
+#### Quick tunnel (easy, URL changes each run)
+
+```bash
+./dashboard --tunnel
+# or explicitly:
+./dashboard --tunnel quick
+```
+
+The helper checks for `cloudflared`, ensures a dashboard token exists (generates one into the default 0600 token file if missing), starts OpenHMM on `127.0.0.1`, and runs `cloudflared tunnel --url ...`. Treat the printed `trycloudflare.com` URL as sensitive.
+
+Manual equivalent:
+
+```bash
+OPENHMM_TOKEN='long-random-secret' ./dashboard
+cloudflared tunnel --url http://127.0.0.1:5066
+```
+
+#### Named tunnel (stable, same address)
+
+Use a named Cloudflare Tunnel when you want the same hostname every time (for example `openhmm.example.com`). This requires a one-time Cloudflare Zero Trust setup.
+
+```bash
+# after you create/configure a named tunnel in Cloudflare
+OPENHMM_CLOUDFLARE_TUNNEL='openhmm' ./dashboard --tunnel named
+
+# or with an explicit config file
+./dashboard --tunnel named --tunnel-config ~/.cloudflared/config.yml
+./dashboard --tunnel named --tunnel-config ~/.cloudflared/config.yml --tunnel-name openhmm
+```
+
+Named tunnel gives you a stable address. **Better:** protect it with [Cloudflare Access](https://developers.cloudflare.com/cloudflare-one/access-controls/policies/) (SSO/MFA/policies). The OpenHMM app token is still useful as a second layer.
+
+### Option B: Tailscale / VPN / SSH tunnel
+
+These are also good options when you want private access without a public URL:
+
+```bash
+# SSH local port forward from another machine
+ssh -L 5066:127.0.0.1:5066 user@your-thinkpad
+# then open http://127.0.0.1:5066 locally
+```
+
+### If you really must bind non-localhost
+
+OpenHMM refuses non-local binds by default. Remote bind requires both:
+
+```bash
+OPENHMM_ALLOW_REMOTE=1 OPENHMM_TOKEN='long-random-secret' OPENHMM_HOST=0.0.0.0 ./dashboard
+```
+
+This is **not** the recommended default. Prefer localhost + tunnel/VPN.
 
 ## API endpoints
 
@@ -60,14 +174,21 @@ OpenHMM is a free, local, read-only hardware dashboard for Lenovo ThinkPad lapto
 | `GET /api/roms` | List allowlisted files in local `roms/` directory |
 | `GET /roms/<filename>` | Serve allowlisted local ROM/SWF file (no arbitrary path/URL fetch) |
 
+When `OPENHMM_TOKEN` is configured, send `Authorization: Bearer <token>` or `X-OpenHMM-Token`.
+
 ## Security notes
 
 - Dashboard binds to **`127.0.0.1`** by default, `debug=False`.
+- Non-local bind requires `OPENHMM_ALLOW_REMOTE=1` **and** `OPENHMM_TOKEN`. This is an explicit opt-in, not the default.
+- Token auth can be enabled on localhost too via `OPENHMM_TOKEN` / `OPENHMM_TOKEN_FILE` / default token file.
 - No `shell=True`, no `eval`, no `exec` on user-supplied input. System commands use argv lists.
 - Jinja2 autoescaping is enabled; dynamic data is rendered safely. External Lenovo links use `https://` with `rel="noopener noreferrer"`.
 - Missing `/sys`/`/proc` sensors/files return `N/A` instead of crashing views.
 - Security headers include `X-Content-Type-Options: nosniff` and a restrictive CSP (`default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; ...; object-src 'none'`).
-- The bundled `tools/security-rocket/` integration is **read-only**. Modifying scripts are blocked by `src/core/sec_bridge.py`. For sudo-requiring checks, use `./tools/run_security_report.sh` and load the generated JSON in the dashboard.
+- `tools/security-rocket/` integration is **read-only** through the web bridge. Modifying scripts are blocked by `src/core/sec_bridge.py`. `OPENHMM_SEC_DIR` is accepted only when it resolves to the bundled `tools/security-rocket` directory.
+- For sudo-requiring checks, run `./tools/run_security_report.sh` manually and load the generated JSON in the dashboard.
+- `./install.sh` and `_ensure_env.sh` do not auto-install system packages with `sudo`; they print manual instructions if Python/venv is missing.
+- `tools/setup_emulators.sh` validates archive members before extraction (blocks path traversal, absolute paths, links/devices). It still downloads "latest" artifacts without checksum pinning — review/pin before use in high-trust environments.
 
 ## Emulator setup (local, no CDN)
 
@@ -80,11 +201,13 @@ Large engine binaries are not committed. Run the best-effort local setup:
 It downloads Ruffle/js-dos/Nostalgist engine files and attempts to download common libretro cores locally (best-effort). If a core cannot be downloaded, place it manually in `src/core/static/emulators/nostalgist/cores/`.
 
 Manual layout:
+
 - **DOS (js-dos)**: `js-dos/js-dos.js` (+ assets)
 - **Nostalgist.js**: `nostalgist/nostalgist.umd.js` and cores in `nostalgist/cores/` (e.g. `fbneo_libretro.js/.wasm`, `mame2003_plus_libretro.js/.wasm`)
 - **Ruffle**: `ruffle/ruffle.js` (+ assets)
 
 Nostalgist loaders use local resolvers:
+
 - `resolveCoreJs(core) => /static/emulators/nostalgist/cores/${core}_libretro.js`
 - `resolveCoreWasm(core) => /static/emulators/nostalgist/cores/${core}_libretro.wasm`
 

@@ -12,7 +12,92 @@ ROOT="$(cd "$(dirname "$0")" && pwd)"
 # shellcheck disable=SC1091
 source "$ROOT/_ensure_env.sh"
 
+TUNNEL_MODE=""
+TUNNEL_NAME="${OPENHMM_CLOUDFLARE_TUNNEL:-}"
+TUNNEL_CONFIG="${OPENHMM_CLOUDFLARE_CONFIG:-}"
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --token-generate|--token-path)
+      exec "$OPENHMM_PY" "$ROOT/src/core/cli.py" "$@"
+      ;;
+    --tunnel)
+      TUNNEL_MODE="${2:-quick}"
+      if [ "${2:-}" = "quick" ] || [ "${2:-}" = "named" ]; then shift; fi
+      shift
+      ;;
+    --tunnel=*)
+      TUNNEL_MODE="${1#*=}"
+      shift
+      ;;
+    --tunnel-name)
+      TUNNEL_NAME="${2:-}"
+      TUNNEL_MODE="${TUNNEL_MODE:-named}"
+      shift 2
+      ;;
+    --tunnel-config)
+      TUNNEL_CONFIG="${2:-}"
+      TUNNEL_MODE="${TUNNEL_MODE:-named}"
+      shift 2
+      ;;
+    -h|--help)
+      cat <<'EOF'
+Usage: ./dashboard [--tunnel [quick|named]] [--tunnel-name NAME] [--tunnel-config FILE]
+
+Options:
+  --tunnel [quick|named]   Start dashboard on 127.0.0.1 and expose via cloudflared tunnel.
+                           quick = ephemeral trycloudflare URL (changes each run)
+                           named = stable hostname via preconfigured Cloudflare Tunnel
+  --tunnel-name NAME       Named tunnel name/UUID (implies --tunnel named)
+  --tunnel-config FILE     cloudflared config YAML (implies --tunnel named)
+  --token-generate         Generate/save dashboard token and exit
+  --token-path             Print default token file path and exit
+
+Env:
+  OPENHMM_TOKEN                 Dashboard token
+  OPENHMM_TOKEN_FILE            Token file path
+  OPENHMM_CLOUDFLARE_TUNNEL     Named tunnel name/UUID
+  OPENHMM_CLOUDFLARE_CONFIG     cloudflared config YAML
+EOF
+      exit 0
+      ;;
+    *)
+      echo "[!] Unknown argument: $1" >&2
+      exit 1
+      ;;
+  esac
+done
+
 BIND="127.0.0.1"
+
+default_token_file() {
+  if [ -n "${XDG_CONFIG_HOME:-}" ]; then
+    printf '%s/openhmm/dashboard.token\n' "$XDG_CONFIG_HOME"
+  else
+    printf '%s/.config/openhmm/dashboard.token\n' "$HOME"
+  fi
+}
+
+token_configured() {
+  [ -n "${OPENHMM_TOKEN:-}" ] && return 0
+  if [ -n "${OPENHMM_TOKEN_FILE:-}" ]; then
+    [ -f "$OPENHMM_TOKEN_FILE" ] && [ -s "$OPENHMM_TOKEN_FILE" ] && return 0
+  fi
+  local f
+  f="$(default_token_file)"
+  [ -f "$f" ] && [ -s "$f" ] && return 0
+  return 1
+}
+
+ensure_token_for_tunnel() {
+  if token_configured; then
+    echo "[*] Dashboard token: configured."
+    return 0
+  fi
+  echo "[*] No dashboard token configured. Generating one for safe tunnel access..."
+  "$OPENHMM_PY" "$ROOT/src/core/cli.py" --token-generate
+  echo "[*] Token will be auto-loaded from default token file on next app start."
+}
 WANT="${OPENHMM_PORT:-5066}"
 END_PORT=5076
 
@@ -27,8 +112,9 @@ is_ours() { # $1=port → 0 if this is our OpenHMM (API responds with "machine")
   [[ "$body" == *'"machine"'* ]]
 }
 
-kill_ours() { # $1=port → kill openhmm/flask dashboard processes holding the port
-  local pids=""
+kill_ours() { # $1=port → kill only THIS repo's dashboard process holding the port
+  local pids="" cmd app_py
+  app_py="$ROOT/src/core/app.py"
   if command -v ss >/dev/null 2>&1; then
     pids="$(ss -ltnp 2>/dev/null | grep -E "[:.]$1[[:space:]]" | grep -oP 'pid=\K[0-9]+' | sort -u || true)"
   fi
@@ -36,11 +122,13 @@ kill_ours() { # $1=port → kill openhmm/flask dashboard processes holding the p
     pids="$(fuser "$1"/tcp 2>/dev/null || true)"
   fi
   if [ -z "$pids" ]; then
-    pids="$(pgrep -f 'core/app.py|openhmm.*dashboard' || true)"
+    # Fallback: only exact app path, never broad "openhmm" matching.
+    pids="$(pgrep -f "$app_py" 2>/dev/null || true)"
   fi
   for p in $pids; do
-    # Kill only if it is actually our stack, not a foreign server
-    if tr '\0' ' ' < "/proc/$p/cmdline" 2>/dev/null | grep -qE 'openhmm|src.core.app|src/core/app|core/app.py'; then
+    cmd="$(tr '\0' ' ' < "/proc/$p/cmdline" 2>/dev/null || true)"
+    # Kill only when cmdline points to this repo's app.py.
+    if printf '%s' "$cmd" | grep -Fq "$app_py"; then
       echo "[*] Stopping old dashboard (pid $p) on port $1..."
       kill "$p" 2>/dev/null || true
     fi
@@ -67,6 +155,72 @@ if port_listening "$PORT"; then
     PORT="$FOUND"
     echo "[*] Using port $PORT instead of $WANT."
   fi
+fi
+
+export OPENHMM_HOST="$BIND"
+export OPENHMM_PORT="$PORT"
+
+if [ -n "$TUNNEL_MODE" ]; then
+  case "$TUNNEL_MODE" in
+    quick|named) ;;
+    *) echo "[!] Invalid tunnel mode: $TUNNEL_MODE (use quick or named)" >&2; exit 1 ;;
+  esac
+  if ! command -v cloudflared >/dev/null 2>&1; then
+    echo "[!] cloudflared not found." >&2
+    echo "    Install: https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/" >&2
+    exit 1
+  fi
+  ensure_token_for_tunnel
+  if [ "$TUNNEL_MODE" = "named" ] && [ -z "$TUNNEL_NAME" ] && [ -z "$TUNNEL_CONFIG" ]; then
+    echo "[!] Named tunnel requires --tunnel-name/OPENHMM_CLOUDFLARE_TUNNEL or --tunnel-config/OPENHMM_CLOUDFLARE_CONFIG." >&2
+    exit 1
+  fi
+
+  echo "[*] Starting dashboard on http://$BIND:$PORT ..."
+  (
+    cd "$ROOT/src/core"
+    exec "$OPENHMM_PY" app.py
+  ) &
+  APP_PID=$!
+
+  cleanup() {
+    if [ -n "${CF_PID:-}" ] && kill -0 "$CF_PID" 2>/dev/null; then kill "$CF_PID" 2>/dev/null || true; fi
+    if [ -n "${APP_PID:-}" ] && kill -0 "$APP_PID" 2>/dev/null; then kill "$APP_PID" 2>/dev/null || true; fi
+  }
+  trap cleanup EXIT INT TERM
+
+  # Wait for local dashboard readiness
+  ready=0
+  for _ in $(seq 1 50); do
+    code="$(curl -sS -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/api/lang/en" 2>/dev/null || true)"
+    if [ "$code" = "200" ] || [ "$code" = "401" ]; then ready=1; break; fi
+    if ! kill -0 "$APP_PID" 2>/dev/null; then echo "[!] Dashboard process exited early." >&2; exit 1; fi
+    sleep 0.2
+  done
+  if [ "$ready" != "1" ]; then
+    echo "[!] Dashboard did not become ready on http://127.0.0.1:$PORT" >&2
+    exit 1
+  fi
+
+  echo "[*] Dashboard ready locally: http://127.0.0.1:$PORT"
+  if [ "$TUNNEL_MODE" = "quick" ]; then
+    echo "[*] Starting Cloudflare quick tunnel (ephemeral URL)..."
+    echo "[*] Keep the URL private; dashboard token is required when configured."
+    cloudflared tunnel --url "http://127.0.0.1:$PORT" &
+    CF_PID=$!
+  else
+    echo "[*] Starting Cloudflare named tunnel (stable address)..."
+    if [ -n "$TUNNEL_CONFIG" ] && [ -n "$TUNNEL_NAME" ]; then
+      cloudflared tunnel --config "$TUNNEL_CONFIG" run "$TUNNEL_NAME" &
+    elif [ -n "$TUNNEL_CONFIG" ]; then
+      cloudflared tunnel --config "$TUNNEL_CONFIG" run &
+    else
+      cloudflared tunnel run "$TUNNEL_NAME" &
+    fi
+    CF_PID=$!
+  fi
+  wait "$CF_PID"
+  exit $?
 fi
 
 echo "[*] Dashboard: http://$BIND:$PORT  (Ctrl+C to stop)"

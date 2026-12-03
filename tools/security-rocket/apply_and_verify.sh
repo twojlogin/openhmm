@@ -14,6 +14,12 @@ if [[ "$MODE" != "oneclick" ]]; then
   exit 2
 fi
 
+if [[ "${OPENHMM_ALLOW_DESTRUCTIVE:-}" != "1" ]]; then
+  echo "UWAGA: ten skrypt modyfikuje system (ufw/sshd/sysctl) i może być destrukcyjny." | tee -a "$RUN"
+  echo "Aby kontynuować świadomie, uruchom: OPENHMM_ALLOW_DESTRUCTIVE=1 $0 oneclick" | tee -a "$RUN"
+  exit 2
+fi
+
 # 1) preflight
 echo "1) Preflight check..." | tee -a "$RUN"
 bash ./preflight_check.sh 2>&1 | tee -a "$RUN"
