@@ -81,11 +81,11 @@ default_token_file() {
 token_configured() {
   [ -n "${OPENHMM_TOKEN:-}" ] && return 0
   if [ -n "${OPENHMM_TOKEN_FILE:-}" ]; then
-    [ -f "$OPENHMM_TOKEN_FILE" ] && [ -s "$OPENHMM_TOKEN_FILE" ] && return 0
+    [ -f "$OPENHMM_TOKEN_FILE" ] && grep -q '[^[:space:]]' "$OPENHMM_TOKEN_FILE" 2>/dev/null && return 0
   fi
   local f
   f="$(default_token_file)"
-  [ -f "$f" ] && [ -s "$f" ] && return 0
+  [ -f "$f" ] && grep -q '[^[:space:]]' "$f" 2>/dev/null && return 0
   return 1
 }
 
@@ -106,10 +106,12 @@ port_listening() { # $1=port → 0 if something is listening
   || (exec 3<>/dev/tcp/127.0.0.1/"$1") 2>/dev/null
 }
 
-is_ours() { # $1=port → 0 if this is our OpenHMM (API responds with "machine")
+is_ours() { # $1=port → 0 if this is our OpenHMM (API responds with "machine" or our auth challenge)
   local body
   body="$(curl -sm2 "http://127.0.0.1:$1/api/hardware" 2>/dev/null)" || return 1
-  [[ "$body" == *'"machine"'* ]]
+  [[ "$body" == *'"machine"'* ]] && return 0
+  # Token-protected instance returns our specific 401 challenge.
+  [[ "$body" == *'"unauthorized"'* && "$body" == *'X-OpenHMM-Token'* ]]
 }
 
 kill_ours() { # $1=port → kill only THIS repo's dashboard process holding the port
@@ -183,6 +185,7 @@ if [ -n "$TUNNEL_MODE" ]; then
   ) &
   APP_PID=$!
 
+  # shellcheck disable=SC2317 # invoked via trap
   cleanup() {
     if [ -n "${CF_PID:-}" ] && kill -0 "$CF_PID" 2>/dev/null; then kill "$CF_PID" 2>/dev/null || true; fi
     if [ -n "${APP_PID:-}" ] && kill -0 "$APP_PID" 2>/dev/null; then kill "$APP_PID" 2>/dev/null || true; fi

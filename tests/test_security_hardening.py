@@ -29,6 +29,13 @@ class TestDashboardKillSafety(unittest.TestCase):
         self.assertIn('app_py="$ROOT/src/core/app.py"', src)
         self.assertIn('grep -Fq "$app_py"', src)
 
+    def test_is_ours_recognizes_token_protected_instance(self):
+        # When token is enabled, /api/hardware returns 401 JSON (not "machine").
+        # Dashboard must still recognize its own protected instance.
+        src = open(os.path.join(ROOT, "dashboard"), encoding="utf-8").read()
+        self.assertIn('"unauthorized"', src)
+        self.assertIn('X-OpenHMM-Token', src)
+
 
 class TestEnsureEnvNoAutoSudo(unittest.TestCase):
     def test_no_automatic_sudo_install(self):
