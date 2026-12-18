@@ -248,6 +248,8 @@ def api_fru(model):
             lang = request.args.get("lang", "en")
             lang = lang if lang in ("pl", "en") else "en"
             localized = json.loads(json.dumps(entry))
+            localized["error"] = "model not in db"
+            localized["models"] = list(db.keys())
             localized["note"] = localized.get("note_pl" if lang == "pl" else "note_en", "")
             for part in localized.get("parts", {}).values():
                 if lang == "en":
