@@ -46,12 +46,14 @@ find "$ROOT" \( -path "$ROOT/.git" -o -path "$ROOT/.venv" \) -prune -o \
 source "$ROOT/_ensure_env.sh"
 
 # Make sure entry scripts are executable
-chmod +x "$ROOT/status" "$ROOT/start.sh" "$ROOT/dashboard" "$ROOT/install.sh" "$ROOT/demo.sh" "$ROOT/src/core/cli.py" 2>/dev/null || true
+chmod +x "$ROOT/status" "$ROOT/status.sh" "$ROOT/start.sh" "$ROOT/stop.sh" "$ROOT/dashboard" "$ROOT/install.sh" "$ROOT/demo.sh" "$ROOT/src/core/cli.py" 2>/dev/null || true
 
 echo ""
 echo "[+] OpenHMM is ready."
-echo "    CLI:       ./status"
-echo "    Dashboard: ./dashboard  (http://localhost:5066)"
+echo "    Install:   ./install.sh [--clean]"
+echo "    CLI:       ./status   (or ./status.sh)"
+echo "    Start:     ./start.sh / ./dashboard  (http://127.0.0.1:5066)"
+echo "    Stop:      ./stop.sh"
 echo "    Health:    ./status --check"
 if [ "$CLEAN" -eq 1 ]; then
   echo "    (clean reinstall completed)"

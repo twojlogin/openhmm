@@ -31,6 +31,12 @@
 
   <p><button id="checkbtn" class="primary">Check my computer</button></p>
 
+  <div class="box" id="diag-box" style="display:none">
+    <h3 id="diag-title">Computer check</h3>
+    <div class="small" id="diag-sub">Local diagnostic summary (no external APIs).</div>
+    <div id="diag-result" style="margin-top:10px"></div>
+  </div>
+
   <div class="tabs">
     <button id="t1" class="active" data-tab="hw">Hardware</button>
     <button id="t2" data-tab="fru">Repair (FRU/HMM)</button>
@@ -39,6 +45,7 @@
     <button id="t5" data-tab="run">Can I Run It</button>
     <button id="t6" data-tab="test">Testers</button>
     <button id="t7" data-tab="emu">Emulators</button>
+    <button id="t8" data-tab="browser">Browser detect</button>
   </div>
 
   <div id="hw">
@@ -133,64 +140,97 @@
     </div>
   </div>
 
-  <div class="box" id="emu" style="display:none">
-    <h3 id="emu-title">Sandboxed Offline Retro Emulators</h3>
-    <div class="small" id="emu-sub">Local-only loaders. No CDN, no arbitrary URL fetcher. ROMs/SWFs are loaded from your local file picker or allowlisted <code>roms/</code> directory. Large WASM/core binaries are intentionally not bundled in git; see README for setup.</div>
+  <div class="box" id="browser" style="display:none">
+    <h3 id="browser-detect-title">Browser hardware detect</h3>
+    <div class="small" id="browser-detect-sub">Local browser-side check (WebGL/navigator/screen). Useful as a quick view, but it can be masked by privacy settings. For real Linux hardware data use Diagnose.</div>
     <div class="row" style="margin:10px 0">
-      <button class="action" id="btn-emu-setup-info">Setup engines</button>
-      <button class="action" id="btn-refresh-roms">Refresh roms/</button>
+      <button class="action" id="btn-browser-detect">Scan browser</button>
     </div>
-    <div id="emu-setup-info" class="small" style="display:none;margin-bottom:10px">Run <code>./tools/setup_emulators.sh</code> to download Ruffle/js-dos/Nostalgist locally. Put libretro cores in <code>src/core/static/emulators/nostalgist/cores/</code>. Put ROMs/bundles in <code>roms/</code>.</div>
-    <div class="small">Files in local <code>roms/</code>: <span id="roms-list">not loaded</span></div>
-    <div class="links small" style="margin:8px 0">
-      <a href="https://archive.org/details/softwarelibrary_msdos_games" target="_blank" rel="noopener noreferrer">Archive.org MS-DOS games</a>
-      <a href="https://archive.org/details/classicpcgames" target="_blank" rel="noopener noreferrer">Archive.org classic PC games</a>
-      <a href="https://freedoom.github.io/download.html" target="_blank" rel="noopener noreferrer">Freedoom (free)</a>
+    <div id="browser-detect-out"><div class="small">Click "Scan browser" to run.</div></div>
+  </div>
+
+  <div class="box" id="emu" style="display:none">
+    <div class="row" style="justify-content:space-between;align-items:flex-start">
+      <div>
+        <h3 id="emu-title" style="margin-bottom:4px">Offline Retro Emulators</h3>
+        <div class="small" id="emu-sub">Local-only loaders (no CDN). Load a file or use allowlisted <code>roms/</code>. Engines are optional and not bundled in git.</div>
+      </div>
+      <div class="row">
+        <button class="action" id="btn-emu-setup-info">Setup</button>
+        <button class="action" id="btn-refresh-roms">Refresh roms/</button>
+      </div>
     </div>
-    <details class="raw"><summary id="emu-controls-summary">Controls / keybindings</summary>
+
+    <div id="emu-setup-info" class="small" style="display:none;margin:10px 0;padding:10px;border:1px solid var(--bd);border-radius:8px;background:var(--pre)">
+      Run <code>./tools/setup_emulators.sh</code> to download Ruffle/js-dos/Nostalgist locally. Put libretro cores in <code>src/core/static/emulators/nostalgist/cores/</code>. Put ROMs/bundles in <code>roms/</code>.
+    </div>
+
+    <details class="raw" style="margin-top:8px">
+      <summary>ROMs / controls</summary>
       <div class="small" style="margin-top:8px">
-        <p><strong>DOS / js-dos / Doom:</strong> Arrow keys move, Ctrl shoot, Space open/use, Alt strafe (depends on bundle). Click inside emulator to capture keyboard; Esc may release pointer.</p>
-        <p><strong>Nostalgist (RetroArch cores):</strong> Common defaults - Arrows D-pad, Z/X/A/S buttons, Enter Start, Shift Select. Exact mapping depends on core; open emulator menu if the core exposes it (often F1 or RetroArch hotkey depending on build).</p>
-        <p><strong>Ruffle (Flash):</strong> Keys/mouse depend on the SWF game. Click inside the player to focus.</p>
-        <p><strong>Tip:</strong> If keyboard is not responding, click inside the emulator frame first. Browser/fullscreen focus can capture keys.</p>
+        <div>Files in local <code>roms/</code>: <span id="roms-list">not loaded</span></div>
+        <div class="links" style="margin:8px 0">
+          <a href="https://archive.org/details/softwarelibrary_msdos_games" target="_blank" rel="noopener noreferrer">Archive.org MS-DOS</a>
+          <a href="https://freedoom.github.io/download.html" target="_blank" rel="noopener noreferrer">Freedoom</a>
+        </div>
+        <div id="emu-controls-summary" style="font-weight:600;margin-top:6px">Controls</div>
+        <div style="margin-top:4px">DOS/js-dos: arrows move, Ctrl shoot, Space use, Alt strafe. Nostalgist: arrows + Z/X/A/S, Enter Start, Shift Select (depends on core). Flash: depends on SWF. Click inside frame to focus keyboard.</div>
       </div>
     </details>
-    <div class="grid" style="margin-top:12px">
-      <div class="box">
-        <h4 id="doom-title">Doom (js-dos)</h4>
-        <div class="small" id="doom-sub">Load a local Doom/Freedoom <code>.jsdos</code> bundle. Put <code>doom.jsdos</code> in <code>roms/</code> or pick a file.</div>
-        <input id="doom-file" type="file" accept=".jsdos,.zip">
-        <div class="row" style="margin-top:8px">
-          <button class="action" id="btn-load-doom">Load Doom file</button>
-          <button class="action" id="btn-load-doom-roms">Load roms/doom.jsdos</button>
+
+    <div style="margin-top:12px;display:grid;gap:10px">
+      <details class="emu-card" name="emu-accordion">
+        <summary class="emu-summary"><span id="doom-title">Doom (js-dos)</span><span class="small">.jsdos</span></summary>
+        <div class="emu-card-body">
+          <div class="small" id="doom-sub">Local <code>.jsdos</code> bundle (e.g. Freedoom).</div>
+          <div class="row" style="margin-top:8px">
+            <input id="doom-file" type="file" accept=".jsdos,.zip">
+            <button class="action" id="btn-load-doom">Load file</button>
+            <button class="action" id="btn-load-doom-roms">roms/doom.jsdos</button>
+          </div>
+          <iframe id="doom-frame" class="emu-frame" sandbox="allow-scripts allow-pointer-lock"></iframe>
         </div>
-        <iframe id="doom-frame" class="emu-frame" sandbox="allow-scripts allow-pointer-lock"></iframe>
-      </div>
-      <div class="box">
-        <h4>DOS (js-dos)</h4>
-        <div class="small">Load a local .jsdos/.zip bundle.</div>
-        <input id="dos-file" type="file" accept=".jsdos,.zip">
-        <button class="action" id="btn-load-dos">Load DOS</button>
-        <iframe id="dos-frame" class="emu-frame" sandbox="allow-scripts allow-pointer-lock"></iframe>
-      </div>
-      <div class="box">
-        <h4>Arcade/Console (Nostalgist.js)</h4>
-        <div class="small">Uses local core resolver paths under <code>/static/emulators/</code>. Select a local ROM.</div>
-        <input id="nost-file" type="file">
-        <button class="action" id="btn-load-nost">Load ROM</button>
-        <iframe id="nost-frame" class="emu-frame" sandbox="allow-scripts allow-pointer-lock allow-same-origin"></iframe>
-        <div class="small">Note: Nostalgist may require same-origin for worker/wasm loading; iframe is sandboxed and served from self only.</div>
-      </div>
-      <div class="box">
-        <h4>Flash (Ruffle)</h4>
-        <div class="small">Load a local .swf file.</div>
-        <input id="swf-file" type="file" accept=".swf">
-        <button class="action" id="btn-load-ruffle">Load SWF</button>
-        <iframe id="ruffle-frame" class="emu-frame" sandbox="allow-scripts allow-pointer-lock"></iframe>
-      </div>
+      </details>
+
+      <details class="emu-card" name="emu-accordion">
+        <summary class="emu-summary"><span>DOS (js-dos)</span><span class="small">.jsdos/.zip</span></summary>
+        <div class="emu-card-body">
+          <div class="small">Local DOS bundle.</div>
+          <div class="row" style="margin-top:8px">
+            <input id="dos-file" type="file" accept=".jsdos,.zip">
+            <button class="action" id="btn-load-dos">Load DOS</button>
+          </div>
+          <iframe id="dos-frame" class="emu-frame" sandbox="allow-scripts allow-pointer-lock"></iframe>
+        </div>
+      </details>
+
+      <details class="emu-card" name="emu-accordion">
+        <summary class="emu-summary"><span>Arcade/Console (Nostalgist)</span><span class="small">ROM + core</span></summary>
+        <div class="emu-card-body">
+          <div class="small">Local ROM + local core in <code>/static/emulators/nostalgist/cores/</code>.</div>
+          <div class="row" style="margin-top:8px">
+            <input id="nost-file" type="file">
+            <button class="action" id="btn-load-nost">Load ROM</button>
+          </div>
+          <iframe id="nost-frame" class="emu-frame" sandbox="allow-scripts allow-pointer-lock allow-same-origin"></iframe>
+        </div>
+      </details>
+
+      <details class="emu-card" name="emu-accordion">
+        <summary class="emu-summary"><span>Flash (Ruffle)</span><span class="small">.swf</span></summary>
+        <div class="emu-card-body">
+          <div class="small">Local SWF file.</div>
+          <div class="row" style="margin-top:8px">
+            <input id="swf-file" type="file" accept=".swf">
+            <button class="action" id="btn-load-ruffle">Load SWF</button>
+          </div>
+          <iframe id="ruffle-frame" class="emu-frame" sandbox="allow-scripts allow-pointer-lock"></iframe>
+        </div>
+      </details>
     </div>
   </div>
 
+  <script src="{{ url_for('static', filename='browser_detect.js') }}"></script>
   <script src="{{ url_for('static', filename='app.js') }}"></script>
 </body>
 </html>

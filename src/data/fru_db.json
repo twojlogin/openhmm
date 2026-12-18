@@ -564,5 +564,1161 @@
         ]
       }
     }
+  },
+  "ThinkPad T440": {
+    "hmm_pdf": null,
+    "support_search": "https://pcsupport.lenovo.com/us/en/search?query=ThinkPad+T440&searchLocation=PSP_DOCS",
+    "parts": {
+      "official_support": {
+        "fru": "N/A (check MTM)",
+        "desc_en": "ThinkPad T440 official HMM/parts lookup (use exact MTM)",
+        "desc_pl": "ThinkPad T440 oficjalny HMM/parts lookup (użyj dokładnego MTM)",
+        "steps_en": [
+          "Open Lenovo Support and search: ThinkPad T440",
+          "Find exact MTM on label/DMI.",
+          "Download HMM for that MTM and use listed FRU numbers."
+        ],
+        "steps": [
+          "Otwórz Lenovo Support i wyszukaj: ThinkPad T440",
+          "Sprawdź dokładny MTM na etykiecie/DMI.",
+          "Pobierz HMM dla tego MTM i użyj podanych numerów FRU."
+        ]
+      },
+      "service_notes": {
+        "fru": "N/A",
+        "desc_en": "Common service parts (battery/RAM/SSD/fan/keyboard) are MTM-specific.",
+        "desc_pl": "Typowe części serwisowe (bateria/RAM/SSD/wentylator/klawiatura) zależą od MTM.",
+        "steps_en": [
+          "Disconnect AC and internal battery before service.",
+          "Use HMM screw map for your exact model."
+        ],
+        "steps": [
+          "Odłącz zasilacz i baterię wewnętrzną przed serwisem.",
+          "Użyj mapy śrub z HMM dla dokładnego modelu."
+        ]
+      }
+    }
+  },
+  "ThinkPad T440s": {
+    "hmm_pdf": null,
+    "support_search": "https://pcsupport.lenovo.com/us/en/search?query=ThinkPad+T440s&searchLocation=PSP_DOCS",
+    "parts": {
+      "official_support": {
+        "fru": "N/A (check MTM)",
+        "desc_en": "ThinkPad T440s official HMM/parts lookup (use exact MTM)",
+        "desc_pl": "ThinkPad T440s oficjalny HMM/parts lookup (użyj dokładnego MTM)",
+        "steps_en": [
+          "Open Lenovo Support and search: ThinkPad T440s",
+          "Find exact MTM on label/DMI.",
+          "Download HMM for that MTM and use listed FRU numbers."
+        ],
+        "steps": [
+          "Otwórz Lenovo Support i wyszukaj: ThinkPad T440s",
+          "Sprawdź dokładny MTM na etykiecie/DMI.",
+          "Pobierz HMM dla tego MTM i użyj podanych numerów FRU."
+        ]
+      },
+      "service_notes": {
+        "fru": "N/A",
+        "desc_en": "Common service parts (battery/RAM/SSD/fan/keyboard) are MTM-specific.",
+        "desc_pl": "Typowe części serwisowe (bateria/RAM/SSD/wentylator/klawiatura) zależą od MTM.",
+        "steps_en": [
+          "Disconnect AC and internal battery before service.",
+          "Use HMM screw map for your exact model."
+        ],
+        "steps": [
+          "Odłącz zasilacz i baterię wewnętrzną przed serwisem.",
+          "Użyj mapy śrub z HMM dla dokładnego modelu."
+        ]
+      }
+    }
+  },
+  "ThinkPad T450": {
+    "hmm_pdf": null,
+    "support_search": "https://pcsupport.lenovo.com/us/en/search?query=ThinkPad+T450&searchLocation=PSP_DOCS",
+    "parts": {
+      "official_support": {
+        "fru": "N/A (check MTM)",
+        "desc_en": "ThinkPad T450 official HMM/parts lookup (use exact MTM)",
+        "desc_pl": "ThinkPad T450 oficjalny HMM/parts lookup (użyj dokładnego MTM)",
+        "steps_en": [
+          "Open Lenovo Support and search: ThinkPad T450",
+          "Find exact MTM on label/DMI.",
+          "Download HMM for that MTM and use listed FRU numbers."
+        ],
+        "steps": [
+          "Otwórz Lenovo Support i wyszukaj: ThinkPad T450",
+          "Sprawdź dokładny MTM na etykiecie/DMI.",
+          "Pobierz HMM dla tego MTM i użyj podanych numerów FRU."
+        ]
+      },
+      "service_notes": {
+        "fru": "N/A",
+        "desc_en": "Common service parts (battery/RAM/SSD/fan/keyboard) are MTM-specific.",
+        "desc_pl": "Typowe części serwisowe (bateria/RAM/SSD/wentylator/klawiatura) zależą od MTM.",
+        "steps_en": [
+          "Disconnect AC and internal battery before service.",
+          "Use HMM screw map for your exact model."
+        ],
+        "steps": [
+          "Odłącz zasilacz i baterię wewnętrzną przed serwisem.",
+          "Użyj mapy śrub z HMM dla dokładnego modelu."
+        ]
+      }
+    }
+  },
+  "ThinkPad T460": {
+    "hmm_pdf": null,
+    "support_search": "https://pcsupport.lenovo.com/us/en/search?query=ThinkPad+T460&searchLocation=PSP_DOCS",
+    "parts": {
+      "official_support": {
+        "fru": "N/A (check MTM)",
+        "desc_en": "ThinkPad T460 official HMM/parts lookup (use exact MTM)",
+        "desc_pl": "ThinkPad T460 oficjalny HMM/parts lookup (użyj dokładnego MTM)",
+        "steps_en": [
+          "Open Lenovo Support and search: ThinkPad T460",
+          "Find exact MTM on label/DMI.",
+          "Download HMM for that MTM and use listed FRU numbers."
+        ],
+        "steps": [
+          "Otwórz Lenovo Support i wyszukaj: ThinkPad T460",
+          "Sprawdź dokładny MTM na etykiecie/DMI.",
+          "Pobierz HMM dla tego MTM i użyj podanych numerów FRU."
+        ]
+      },
+      "service_notes": {
+        "fru": "N/A",
+        "desc_en": "Common service parts (battery/RAM/SSD/fan/keyboard) are MTM-specific.",
+        "desc_pl": "Typowe części serwisowe (bateria/RAM/SSD/wentylator/klawiatura) zależą od MTM.",
+        "steps_en": [
+          "Disconnect AC and internal battery before service.",
+          "Use HMM screw map for your exact model."
+        ],
+        "steps": [
+          "Odłącz zasilacz i baterię wewnętrzną przed serwisem.",
+          "Użyj mapy śrub z HMM dla dokładnego modelu."
+        ]
+      }
+    }
+  },
+  "ThinkPad T460s": {
+    "hmm_pdf": null,
+    "support_search": "https://pcsupport.lenovo.com/us/en/search?query=ThinkPad+T460s&searchLocation=PSP_DOCS",
+    "parts": {
+      "official_support": {
+        "fru": "N/A (check MTM)",
+        "desc_en": "ThinkPad T460s official HMM/parts lookup (use exact MTM)",
+        "desc_pl": "ThinkPad T460s oficjalny HMM/parts lookup (użyj dokładnego MTM)",
+        "steps_en": [
+          "Open Lenovo Support and search: ThinkPad T460s",
+          "Find exact MTM on label/DMI.",
+          "Download HMM for that MTM and use listed FRU numbers."
+        ],
+        "steps": [
+          "Otwórz Lenovo Support i wyszukaj: ThinkPad T460s",
+          "Sprawdź dokładny MTM na etykiecie/DMI.",
+          "Pobierz HMM dla tego MTM i użyj podanych numerów FRU."
+        ]
+      },
+      "service_notes": {
+        "fru": "N/A",
+        "desc_en": "Common service parts (battery/RAM/SSD/fan/keyboard) are MTM-specific.",
+        "desc_pl": "Typowe części serwisowe (bateria/RAM/SSD/wentylator/klawiatura) zależą od MTM.",
+        "steps_en": [
+          "Disconnect AC and internal battery before service.",
+          "Use HMM screw map for your exact model."
+        ],
+        "steps": [
+          "Odłącz zasilacz i baterię wewnętrzną przed serwisem.",
+          "Użyj mapy śrub z HMM dla dokładnego modelu."
+        ]
+      }
+    }
+  },
+  "ThinkPad T460p": {
+    "hmm_pdf": null,
+    "support_search": "https://pcsupport.lenovo.com/us/en/search?query=ThinkPad+T460p&searchLocation=PSP_DOCS",
+    "parts": {
+      "official_support": {
+        "fru": "N/A (check MTM)",
+        "desc_en": "ThinkPad T460p official HMM/parts lookup (use exact MTM)",
+        "desc_pl": "ThinkPad T460p oficjalny HMM/parts lookup (użyj dokładnego MTM)",
+        "steps_en": [
+          "Open Lenovo Support and search: ThinkPad T460p",
+          "Find exact MTM on label/DMI.",
+          "Download HMM for that MTM and use listed FRU numbers."
+        ],
+        "steps": [
+          "Otwórz Lenovo Support i wyszukaj: ThinkPad T460p",
+          "Sprawdź dokładny MTM na etykiecie/DMI.",
+          "Pobierz HMM dla tego MTM i użyj podanych numerów FRU."
+        ]
+      },
+      "service_notes": {
+        "fru": "N/A",
+        "desc_en": "Common service parts (battery/RAM/SSD/fan/keyboard) are MTM-specific.",
+        "desc_pl": "Typowe części serwisowe (bateria/RAM/SSD/wentylator/klawiatura) zależą od MTM.",
+        "steps_en": [
+          "Disconnect AC and internal battery before service.",
+          "Use HMM screw map for your exact model."
+        ],
+        "steps": [
+          "Odłącz zasilacz i baterię wewnętrzną przed serwisem.",
+          "Użyj mapy śrub z HMM dla dokładnego modelu."
+        ]
+      }
+    }
+  },
+  "ThinkPad T470s": {
+    "hmm_pdf": null,
+    "support_search": "https://pcsupport.lenovo.com/us/en/search?query=ThinkPad+T470s&searchLocation=PSP_DOCS",
+    "parts": {
+      "official_support": {
+        "fru": "N/A (check MTM)",
+        "desc_en": "ThinkPad T470s official HMM/parts lookup (use exact MTM)",
+        "desc_pl": "ThinkPad T470s oficjalny HMM/parts lookup (użyj dokładnego MTM)",
+        "steps_en": [
+          "Open Lenovo Support and search: ThinkPad T470s",
+          "Find exact MTM on label/DMI.",
+          "Download HMM for that MTM and use listed FRU numbers."
+        ],
+        "steps": [
+          "Otwórz Lenovo Support i wyszukaj: ThinkPad T470s",
+          "Sprawdź dokładny MTM na etykiecie/DMI.",
+          "Pobierz HMM dla tego MTM i użyj podanych numerów FRU."
+        ]
+      },
+      "service_notes": {
+        "fru": "N/A",
+        "desc_en": "Common service parts (battery/RAM/SSD/fan/keyboard) are MTM-specific.",
+        "desc_pl": "Typowe części serwisowe (bateria/RAM/SSD/wentylator/klawiatura) zależą od MTM.",
+        "steps_en": [
+          "Disconnect AC and internal battery before service.",
+          "Use HMM screw map for your exact model."
+        ],
+        "steps": [
+          "Odłącz zasilacz i baterię wewnętrzną przed serwisem.",
+          "Użyj mapy śrub z HMM dla dokładnego modelu."
+        ]
+      }
+    }
+  },
+  "ThinkPad T470p": {
+    "hmm_pdf": null,
+    "support_search": "https://pcsupport.lenovo.com/us/en/search?query=ThinkPad+T470p&searchLocation=PSP_DOCS",
+    "parts": {
+      "official_support": {
+        "fru": "N/A (check MTM)",
+        "desc_en": "ThinkPad T470p official HMM/parts lookup (use exact MTM)",
+        "desc_pl": "ThinkPad T470p oficjalny HMM/parts lookup (użyj dokładnego MTM)",
+        "steps_en": [
+          "Open Lenovo Support and search: ThinkPad T470p",
+          "Find exact MTM on label/DMI.",
+          "Download HMM for that MTM and use listed FRU numbers."
+        ],
+        "steps": [
+          "Otwórz Lenovo Support i wyszukaj: ThinkPad T470p",
+          "Sprawdź dokładny MTM na etykiecie/DMI.",
+          "Pobierz HMM dla tego MTM i użyj podanych numerów FRU."
+        ]
+      },
+      "service_notes": {
+        "fru": "N/A",
+        "desc_en": "Common service parts (battery/RAM/SSD/fan/keyboard) are MTM-specific.",
+        "desc_pl": "Typowe części serwisowe (bateria/RAM/SSD/wentylator/klawiatura) zależą od MTM.",
+        "steps_en": [
+          "Disconnect AC and internal battery before service.",
+          "Use HMM screw map for your exact model."
+        ],
+        "steps": [
+          "Odłącz zasilacz i baterię wewnętrzną przed serwisem.",
+          "Użyj mapy śrub z HMM dla dokładnego modelu."
+        ]
+      }
+    }
+  },
+  "ThinkPad T480s": {
+    "hmm_pdf": null,
+    "support_search": "https://pcsupport.lenovo.com/us/en/search?query=ThinkPad+T480s&searchLocation=PSP_DOCS",
+    "parts": {
+      "official_support": {
+        "fru": "N/A (check MTM)",
+        "desc_en": "ThinkPad T480s official HMM/parts lookup (use exact MTM)",
+        "desc_pl": "ThinkPad T480s oficjalny HMM/parts lookup (użyj dokładnego MTM)",
+        "steps_en": [
+          "Open Lenovo Support and search: ThinkPad T480s",
+          "Find exact MTM on label/DMI.",
+          "Download HMM for that MTM and use listed FRU numbers."
+        ],
+        "steps": [
+          "Otwórz Lenovo Support i wyszukaj: ThinkPad T480s",
+          "Sprawdź dokładny MTM na etykiecie/DMI.",
+          "Pobierz HMM dla tego MTM i użyj podanych numerów FRU."
+        ]
+      },
+      "service_notes": {
+        "fru": "N/A",
+        "desc_en": "Common service parts (battery/RAM/SSD/fan/keyboard) are MTM-specific.",
+        "desc_pl": "Typowe części serwisowe (bateria/RAM/SSD/wentylator/klawiatura) zależą od MTM.",
+        "steps_en": [
+          "Disconnect AC and internal battery before service.",
+          "Use HMM screw map for your exact model."
+        ],
+        "steps": [
+          "Odłącz zasilacz i baterię wewnętrzną przed serwisem.",
+          "Użyj mapy śrub z HMM dla dokładnego modelu."
+        ]
+      }
+    }
+  },
+  "ThinkPad T490": {
+    "hmm_pdf": null,
+    "support_search": "https://pcsupport.lenovo.com/us/en/search?query=ThinkPad+T490&searchLocation=PSP_DOCS",
+    "parts": {
+      "official_support": {
+        "fru": "N/A (check MTM)",
+        "desc_en": "ThinkPad T490 official HMM/parts lookup (use exact MTM)",
+        "desc_pl": "ThinkPad T490 oficjalny HMM/parts lookup (użyj dokładnego MTM)",
+        "steps_en": [
+          "Open Lenovo Support and search: ThinkPad T490",
+          "Find exact MTM on label/DMI.",
+          "Download HMM for that MTM and use listed FRU numbers."
+        ],
+        "steps": [
+          "Otwórz Lenovo Support i wyszukaj: ThinkPad T490",
+          "Sprawdź dokładny MTM na etykiecie/DMI.",
+          "Pobierz HMM dla tego MTM i użyj podanych numerów FRU."
+        ]
+      },
+      "service_notes": {
+        "fru": "N/A",
+        "desc_en": "Common service parts (battery/RAM/SSD/fan/keyboard) are MTM-specific.",
+        "desc_pl": "Typowe części serwisowe (bateria/RAM/SSD/wentylator/klawiatura) zależą od MTM.",
+        "steps_en": [
+          "Disconnect AC and internal battery before service.",
+          "Use HMM screw map for your exact model."
+        ],
+        "steps": [
+          "Odłącz zasilacz i baterię wewnętrzną przed serwisem.",
+          "Użyj mapy śrub z HMM dla dokładnego modelu."
+        ]
+      }
+    }
+  },
+  "ThinkPad T490s": {
+    "hmm_pdf": null,
+    "support_search": "https://pcsupport.lenovo.com/us/en/search?query=ThinkPad+T490s&searchLocation=PSP_DOCS",
+    "parts": {
+      "official_support": {
+        "fru": "N/A (check MTM)",
+        "desc_en": "ThinkPad T490s official HMM/parts lookup (use exact MTM)",
+        "desc_pl": "ThinkPad T490s oficjalny HMM/parts lookup (użyj dokładnego MTM)",
+        "steps_en": [
+          "Open Lenovo Support and search: ThinkPad T490s",
+          "Find exact MTM on label/DMI.",
+          "Download HMM for that MTM and use listed FRU numbers."
+        ],
+        "steps": [
+          "Otwórz Lenovo Support i wyszukaj: ThinkPad T490s",
+          "Sprawdź dokładny MTM na etykiecie/DMI.",
+          "Pobierz HMM dla tego MTM i użyj podanych numerów FRU."
+        ]
+      },
+      "service_notes": {
+        "fru": "N/A",
+        "desc_en": "Common service parts (battery/RAM/SSD/fan/keyboard) are MTM-specific.",
+        "desc_pl": "Typowe części serwisowe (bateria/RAM/SSD/wentylator/klawiatura) zależą od MTM.",
+        "steps_en": [
+          "Disconnect AC and internal battery before service.",
+          "Use HMM screw map for your exact model."
+        ],
+        "steps": [
+          "Odłącz zasilacz i baterię wewnętrzną przed serwisem.",
+          "Użyj mapy śrub z HMM dla dokładnego modelu."
+        ]
+      }
+    }
+  },
+  "ThinkPad T495": {
+    "hmm_pdf": null,
+    "support_search": "https://pcsupport.lenovo.com/us/en/search?query=ThinkPad+T495&searchLocation=PSP_DOCS",
+    "parts": {
+      "official_support": {
+        "fru": "N/A (check MTM)",
+        "desc_en": "ThinkPad T495 official HMM/parts lookup (use exact MTM)",
+        "desc_pl": "ThinkPad T495 oficjalny HMM/parts lookup (użyj dokładnego MTM)",
+        "steps_en": [
+          "Open Lenovo Support and search: ThinkPad T495",
+          "Find exact MTM on label/DMI.",
+          "Download HMM for that MTM and use listed FRU numbers."
+        ],
+        "steps": [
+          "Otwórz Lenovo Support i wyszukaj: ThinkPad T495",
+          "Sprawdź dokładny MTM na etykiecie/DMI.",
+          "Pobierz HMM dla tego MTM i użyj podanych numerów FRU."
+        ]
+      },
+      "service_notes": {
+        "fru": "N/A",
+        "desc_en": "Common service parts (battery/RAM/SSD/fan/keyboard) are MTM-specific.",
+        "desc_pl": "Typowe części serwisowe (bateria/RAM/SSD/wentylator/klawiatura) zależą od MTM.",
+        "steps_en": [
+          "Disconnect AC and internal battery before service.",
+          "Use HMM screw map for your exact model."
+        ],
+        "steps": [
+          "Odłącz zasilacz i baterię wewnętrzną przed serwisem.",
+          "Użyj mapy śrub z HMM dla dokładnego modelu."
+        ]
+      }
+    }
+  },
+  "ThinkPad T14 Gen 2": {
+    "hmm_pdf": null,
+    "support_search": "https://pcsupport.lenovo.com/us/en/search?query=ThinkPad+T14+Gen+2&searchLocation=PSP_DOCS",
+    "parts": {
+      "official_support": {
+        "fru": "N/A (check MTM)",
+        "desc_en": "ThinkPad T14 Gen 2 official HMM/parts lookup (use exact MTM)",
+        "desc_pl": "ThinkPad T14 Gen 2 oficjalny HMM/parts lookup (użyj dokładnego MTM)",
+        "steps_en": [
+          "Open Lenovo Support and search: ThinkPad T14 Gen 2",
+          "Find exact MTM on label/DMI.",
+          "Download HMM for that MTM and use listed FRU numbers."
+        ],
+        "steps": [
+          "Otwórz Lenovo Support i wyszukaj: ThinkPad T14 Gen 2",
+          "Sprawdź dokładny MTM na etykiecie/DMI.",
+          "Pobierz HMM dla tego MTM i użyj podanych numerów FRU."
+        ]
+      },
+      "service_notes": {
+        "fru": "N/A",
+        "desc_en": "Common service parts (battery/RAM/SSD/fan/keyboard) are MTM-specific.",
+        "desc_pl": "Typowe części serwisowe (bateria/RAM/SSD/wentylator/klawiatura) zależą od MTM.",
+        "steps_en": [
+          "Disconnect AC and internal battery before service.",
+          "Use HMM screw map for your exact model."
+        ],
+        "steps": [
+          "Odłącz zasilacz i baterię wewnętrzną przed serwisem.",
+          "Użyj mapy śrub z HMM dla dokładnego modelu."
+        ]
+      }
+    }
+  },
+  "ThinkPad T14 Gen 3": {
+    "hmm_pdf": null,
+    "support_search": "https://pcsupport.lenovo.com/us/en/search?query=ThinkPad+T14+Gen+3&searchLocation=PSP_DOCS",
+    "parts": {
+      "official_support": {
+        "fru": "N/A (check MTM)",
+        "desc_en": "ThinkPad T14 Gen 3 official HMM/parts lookup (use exact MTM)",
+        "desc_pl": "ThinkPad T14 Gen 3 oficjalny HMM/parts lookup (użyj dokładnego MTM)",
+        "steps_en": [
+          "Open Lenovo Support and search: ThinkPad T14 Gen 3",
+          "Find exact MTM on label/DMI.",
+          "Download HMM for that MTM and use listed FRU numbers."
+        ],
+        "steps": [
+          "Otwórz Lenovo Support i wyszukaj: ThinkPad T14 Gen 3",
+          "Sprawdź dokładny MTM na etykiecie/DMI.",
+          "Pobierz HMM dla tego MTM i użyj podanych numerów FRU."
+        ]
+      },
+      "service_notes": {
+        "fru": "N/A",
+        "desc_en": "Common service parts (battery/RAM/SSD/fan/keyboard) are MTM-specific.",
+        "desc_pl": "Typowe części serwisowe (bateria/RAM/SSD/wentylator/klawiatura) zależą od MTM.",
+        "steps_en": [
+          "Disconnect AC and internal battery before service.",
+          "Use HMM screw map for your exact model."
+        ],
+        "steps": [
+          "Odłącz zasilacz i baterię wewnętrzną przed serwisem.",
+          "Użyj mapy śrub z HMM dla dokładnego modelu."
+        ]
+      }
+    }
+  },
+  "ThinkPad T14s Gen 1": {
+    "hmm_pdf": null,
+    "support_search": "https://pcsupport.lenovo.com/us/en/search?query=ThinkPad+T14s+Gen+1&searchLocation=PSP_DOCS",
+    "parts": {
+      "official_support": {
+        "fru": "N/A (check MTM)",
+        "desc_en": "ThinkPad T14s Gen 1 official HMM/parts lookup (use exact MTM)",
+        "desc_pl": "ThinkPad T14s Gen 1 oficjalny HMM/parts lookup (użyj dokładnego MTM)",
+        "steps_en": [
+          "Open Lenovo Support and search: ThinkPad T14s Gen 1",
+          "Find exact MTM on label/DMI.",
+          "Download HMM for that MTM and use listed FRU numbers."
+        ],
+        "steps": [
+          "Otwórz Lenovo Support i wyszukaj: ThinkPad T14s Gen 1",
+          "Sprawdź dokładny MTM na etykiecie/DMI.",
+          "Pobierz HMM dla tego MTM i użyj podanych numerów FRU."
+        ]
+      },
+      "service_notes": {
+        "fru": "N/A",
+        "desc_en": "Common service parts (battery/RAM/SSD/fan/keyboard) are MTM-specific.",
+        "desc_pl": "Typowe części serwisowe (bateria/RAM/SSD/wentylator/klawiatura) zależą od MTM.",
+        "steps_en": [
+          "Disconnect AC and internal battery before service.",
+          "Use HMM screw map for your exact model."
+        ],
+        "steps": [
+          "Odłącz zasilacz i baterię wewnętrzną przed serwisem.",
+          "Użyj mapy śrub z HMM dla dokładnego modelu."
+        ]
+      }
+    }
+  },
+  "ThinkPad T15 Gen 1": {
+    "hmm_pdf": null,
+    "support_search": "https://pcsupport.lenovo.com/us/en/search?query=ThinkPad+T15+Gen+1&searchLocation=PSP_DOCS",
+    "parts": {
+      "official_support": {
+        "fru": "N/A (check MTM)",
+        "desc_en": "ThinkPad T15 Gen 1 official HMM/parts lookup (use exact MTM)",
+        "desc_pl": "ThinkPad T15 Gen 1 oficjalny HMM/parts lookup (użyj dokładnego MTM)",
+        "steps_en": [
+          "Open Lenovo Support and search: ThinkPad T15 Gen 1",
+          "Find exact MTM on label/DMI.",
+          "Download HMM for that MTM and use listed FRU numbers."
+        ],
+        "steps": [
+          "Otwórz Lenovo Support i wyszukaj: ThinkPad T15 Gen 1",
+          "Sprawdź dokładny MTM na etykiecie/DMI.",
+          "Pobierz HMM dla tego MTM i użyj podanych numerów FRU."
+        ]
+      },
+      "service_notes": {
+        "fru": "N/A",
+        "desc_en": "Common service parts (battery/RAM/SSD/fan/keyboard) are MTM-specific.",
+        "desc_pl": "Typowe części serwisowe (bateria/RAM/SSD/wentylator/klawiatura) zależą od MTM.",
+        "steps_en": [
+          "Disconnect AC and internal battery before service.",
+          "Use HMM screw map for your exact model."
+        ],
+        "steps": [
+          "Odłącz zasilacz i baterię wewnętrzną przed serwisem.",
+          "Użyj mapy śrub z HMM dla dokładnego modelu."
+        ]
+      }
+    }
+  },
+  "ThinkPad X240": {
+    "hmm_pdf": null,
+    "support_search": "https://pcsupport.lenovo.com/us/en/search?query=ThinkPad+X240&searchLocation=PSP_DOCS",
+    "parts": {
+      "official_support": {
+        "fru": "N/A (check MTM)",
+        "desc_en": "ThinkPad X240 official HMM/parts lookup (use exact MTM)",
+        "desc_pl": "ThinkPad X240 oficjalny HMM/parts lookup (użyj dokładnego MTM)",
+        "steps_en": [
+          "Open Lenovo Support and search: ThinkPad X240",
+          "Find exact MTM on label/DMI.",
+          "Download HMM for that MTM and use listed FRU numbers."
+        ],
+        "steps": [
+          "Otwórz Lenovo Support i wyszukaj: ThinkPad X240",
+          "Sprawdź dokładny MTM na etykiecie/DMI.",
+          "Pobierz HMM dla tego MTM i użyj podanych numerów FRU."
+        ]
+      },
+      "service_notes": {
+        "fru": "N/A",
+        "desc_en": "Common service parts (battery/RAM/SSD/fan/keyboard) are MTM-specific.",
+        "desc_pl": "Typowe części serwisowe (bateria/RAM/SSD/wentylator/klawiatura) zależą od MTM.",
+        "steps_en": [
+          "Disconnect AC and internal battery before service.",
+          "Use HMM screw map for your exact model."
+        ],
+        "steps": [
+          "Odłącz zasilacz i baterię wewnętrzną przed serwisem.",
+          "Użyj mapy śrub z HMM dla dokładnego modelu."
+        ]
+      }
+    }
+  },
+  "ThinkPad X250": {
+    "hmm_pdf": null,
+    "support_search": "https://pcsupport.lenovo.com/us/en/search?query=ThinkPad+X250&searchLocation=PSP_DOCS",
+    "parts": {
+      "official_support": {
+        "fru": "N/A (check MTM)",
+        "desc_en": "ThinkPad X250 official HMM/parts lookup (use exact MTM)",
+        "desc_pl": "ThinkPad X250 oficjalny HMM/parts lookup (użyj dokładnego MTM)",
+        "steps_en": [
+          "Open Lenovo Support and search: ThinkPad X250",
+          "Find exact MTM on label/DMI.",
+          "Download HMM for that MTM and use listed FRU numbers."
+        ],
+        "steps": [
+          "Otwórz Lenovo Support i wyszukaj: ThinkPad X250",
+          "Sprawdź dokładny MTM na etykiecie/DMI.",
+          "Pobierz HMM dla tego MTM i użyj podanych numerów FRU."
+        ]
+      },
+      "service_notes": {
+        "fru": "N/A",
+        "desc_en": "Common service parts (battery/RAM/SSD/fan/keyboard) are MTM-specific.",
+        "desc_pl": "Typowe części serwisowe (bateria/RAM/SSD/wentylator/klawiatura) zależą od MTM.",
+        "steps_en": [
+          "Disconnect AC and internal battery before service.",
+          "Use HMM screw map for your exact model."
+        ],
+        "steps": [
+          "Odłącz zasilacz i baterię wewnętrzną przed serwisem.",
+          "Użyj mapy śrub z HMM dla dokładnego modelu."
+        ]
+      }
+    }
+  },
+  "ThinkPad X260": {
+    "hmm_pdf": null,
+    "support_search": "https://pcsupport.lenovo.com/us/en/search?query=ThinkPad+X260&searchLocation=PSP_DOCS",
+    "parts": {
+      "official_support": {
+        "fru": "N/A (check MTM)",
+        "desc_en": "ThinkPad X260 official HMM/parts lookup (use exact MTM)",
+        "desc_pl": "ThinkPad X260 oficjalny HMM/parts lookup (użyj dokładnego MTM)",
+        "steps_en": [
+          "Open Lenovo Support and search: ThinkPad X260",
+          "Find exact MTM on label/DMI.",
+          "Download HMM for that MTM and use listed FRU numbers."
+        ],
+        "steps": [
+          "Otwórz Lenovo Support i wyszukaj: ThinkPad X260",
+          "Sprawdź dokładny MTM na etykiecie/DMI.",
+          "Pobierz HMM dla tego MTM i użyj podanych numerów FRU."
+        ]
+      },
+      "service_notes": {
+        "fru": "N/A",
+        "desc_en": "Common service parts (battery/RAM/SSD/fan/keyboard) are MTM-specific.",
+        "desc_pl": "Typowe części serwisowe (bateria/RAM/SSD/wentylator/klawiatura) zależą od MTM.",
+        "steps_en": [
+          "Disconnect AC and internal battery before service.",
+          "Use HMM screw map for your exact model."
+        ],
+        "steps": [
+          "Odłącz zasilacz i baterię wewnętrzną przed serwisem.",
+          "Użyj mapy śrub z HMM dla dokładnego modelu."
+        ]
+      }
+    }
+  },
+  "ThinkPad X280": {
+    "hmm_pdf": null,
+    "support_search": "https://pcsupport.lenovo.com/us/en/search?query=ThinkPad+X280&searchLocation=PSP_DOCS",
+    "parts": {
+      "official_support": {
+        "fru": "N/A (check MTM)",
+        "desc_en": "ThinkPad X280 official HMM/parts lookup (use exact MTM)",
+        "desc_pl": "ThinkPad X280 oficjalny HMM/parts lookup (użyj dokładnego MTM)",
+        "steps_en": [
+          "Open Lenovo Support and search: ThinkPad X280",
+          "Find exact MTM on label/DMI.",
+          "Download HMM for that MTM and use listed FRU numbers."
+        ],
+        "steps": [
+          "Otwórz Lenovo Support i wyszukaj: ThinkPad X280",
+          "Sprawdź dokładny MTM na etykiecie/DMI.",
+          "Pobierz HMM dla tego MTM i użyj podanych numerów FRU."
+        ]
+      },
+      "service_notes": {
+        "fru": "N/A",
+        "desc_en": "Common service parts (battery/RAM/SSD/fan/keyboard) are MTM-specific.",
+        "desc_pl": "Typowe części serwisowe (bateria/RAM/SSD/wentylator/klawiatura) zależą od MTM.",
+        "steps_en": [
+          "Disconnect AC and internal battery before service.",
+          "Use HMM screw map for your exact model."
+        ],
+        "steps": [
+          "Odłącz zasilacz i baterię wewnętrzną przed serwisem.",
+          "Użyj mapy śrub z HMM dla dokładnego modelu."
+        ]
+      }
+    }
+  },
+  "ThinkPad X390": {
+    "hmm_pdf": null,
+    "support_search": "https://pcsupport.lenovo.com/us/en/search?query=ThinkPad+X390&searchLocation=PSP_DOCS",
+    "parts": {
+      "official_support": {
+        "fru": "N/A (check MTM)",
+        "desc_en": "ThinkPad X390 official HMM/parts lookup (use exact MTM)",
+        "desc_pl": "ThinkPad X390 oficjalny HMM/parts lookup (użyj dokładnego MTM)",
+        "steps_en": [
+          "Open Lenovo Support and search: ThinkPad X390",
+          "Find exact MTM on label/DMI.",
+          "Download HMM for that MTM and use listed FRU numbers."
+        ],
+        "steps": [
+          "Otwórz Lenovo Support i wyszukaj: ThinkPad X390",
+          "Sprawdź dokładny MTM na etykiecie/DMI.",
+          "Pobierz HMM dla tego MTM i użyj podanych numerów FRU."
+        ]
+      },
+      "service_notes": {
+        "fru": "N/A",
+        "desc_en": "Common service parts (battery/RAM/SSD/fan/keyboard) are MTM-specific.",
+        "desc_pl": "Typowe części serwisowe (bateria/RAM/SSD/wentylator/klawiatura) zależą od MTM.",
+        "steps_en": [
+          "Disconnect AC and internal battery before service.",
+          "Use HMM screw map for your exact model."
+        ],
+        "steps": [
+          "Odłącz zasilacz i baterię wewnętrzną przed serwisem.",
+          "Użyj mapy śrub z HMM dla dokładnego modelu."
+        ]
+      }
+    }
+  },
+  "ThinkPad X13 Gen 1": {
+    "hmm_pdf": null,
+    "support_search": "https://pcsupport.lenovo.com/us/en/search?query=ThinkPad+X13+Gen+1&searchLocation=PSP_DOCS",
+    "parts": {
+      "official_support": {
+        "fru": "N/A (check MTM)",
+        "desc_en": "ThinkPad X13 Gen 1 official HMM/parts lookup (use exact MTM)",
+        "desc_pl": "ThinkPad X13 Gen 1 oficjalny HMM/parts lookup (użyj dokładnego MTM)",
+        "steps_en": [
+          "Open Lenovo Support and search: ThinkPad X13 Gen 1",
+          "Find exact MTM on label/DMI.",
+          "Download HMM for that MTM and use listed FRU numbers."
+        ],
+        "steps": [
+          "Otwórz Lenovo Support i wyszukaj: ThinkPad X13 Gen 1",
+          "Sprawdź dokładny MTM na etykiecie/DMI.",
+          "Pobierz HMM dla tego MTM i użyj podanych numerów FRU."
+        ]
+      },
+      "service_notes": {
+        "fru": "N/A",
+        "desc_en": "Common service parts (battery/RAM/SSD/fan/keyboard) are MTM-specific.",
+        "desc_pl": "Typowe części serwisowe (bateria/RAM/SSD/wentylator/klawiatura) zależą od MTM.",
+        "steps_en": [
+          "Disconnect AC and internal battery before service.",
+          "Use HMM screw map for your exact model."
+        ],
+        "steps": [
+          "Odłącz zasilacz i baterię wewnętrzną przed serwisem.",
+          "Użyj mapy śrub z HMM dla dokładnego modelu."
+        ]
+      }
+    }
+  },
+  "ThinkPad X1 Carbon Gen 7": {
+    "hmm_pdf": null,
+    "support_search": "https://pcsupport.lenovo.com/us/en/search?query=ThinkPad+X1+Carbon+Gen+7&searchLocation=PSP_DOCS",
+    "parts": {
+      "official_support": {
+        "fru": "N/A (check MTM)",
+        "desc_en": "ThinkPad X1 Carbon Gen 7 official HMM/parts lookup (use exact MTM)",
+        "desc_pl": "ThinkPad X1 Carbon Gen 7 oficjalny HMM/parts lookup (użyj dokładnego MTM)",
+        "steps_en": [
+          "Open Lenovo Support and search: ThinkPad X1 Carbon Gen 7",
+          "Find exact MTM on label/DMI.",
+          "Download HMM for that MTM and use listed FRU numbers."
+        ],
+        "steps": [
+          "Otwórz Lenovo Support i wyszukaj: ThinkPad X1 Carbon Gen 7",
+          "Sprawdź dokładny MTM na etykiecie/DMI.",
+          "Pobierz HMM dla tego MTM i użyj podanych numerów FRU."
+        ]
+      },
+      "service_notes": {
+        "fru": "N/A",
+        "desc_en": "Common service parts (battery/RAM/SSD/fan/keyboard) are MTM-specific.",
+        "desc_pl": "Typowe części serwisowe (bateria/RAM/SSD/wentylator/klawiatura) zależą od MTM.",
+        "steps_en": [
+          "Disconnect AC and internal battery before service.",
+          "Use HMM screw map for your exact model."
+        ],
+        "steps": [
+          "Odłącz zasilacz i baterię wewnętrzną przed serwisem.",
+          "Użyj mapy śrub z HMM dla dokładnego modelu."
+        ]
+      }
+    }
+  },
+  "ThinkPad X1 Carbon Gen 8": {
+    "hmm_pdf": null,
+    "support_search": "https://pcsupport.lenovo.com/us/en/search?query=ThinkPad+X1+Carbon+Gen+8&searchLocation=PSP_DOCS",
+    "parts": {
+      "official_support": {
+        "fru": "N/A (check MTM)",
+        "desc_en": "ThinkPad X1 Carbon Gen 8 official HMM/parts lookup (use exact MTM)",
+        "desc_pl": "ThinkPad X1 Carbon Gen 8 oficjalny HMM/parts lookup (użyj dokładnego MTM)",
+        "steps_en": [
+          "Open Lenovo Support and search: ThinkPad X1 Carbon Gen 8",
+          "Find exact MTM on label/DMI.",
+          "Download HMM for that MTM and use listed FRU numbers."
+        ],
+        "steps": [
+          "Otwórz Lenovo Support i wyszukaj: ThinkPad X1 Carbon Gen 8",
+          "Sprawdź dokładny MTM na etykiecie/DMI.",
+          "Pobierz HMM dla tego MTM i użyj podanych numerów FRU."
+        ]
+      },
+      "service_notes": {
+        "fru": "N/A",
+        "desc_en": "Common service parts (battery/RAM/SSD/fan/keyboard) are MTM-specific.",
+        "desc_pl": "Typowe części serwisowe (bateria/RAM/SSD/wentylator/klawiatura) zależą od MTM.",
+        "steps_en": [
+          "Disconnect AC and internal battery before service.",
+          "Use HMM screw map for your exact model."
+        ],
+        "steps": [
+          "Odłącz zasilacz i baterię wewnętrzną przed serwisem.",
+          "Użyj mapy śrub z HMM dla dokładnego modelu."
+        ]
+      }
+    }
+  },
+  "ThinkPad X1 Carbon Gen 9": {
+    "hmm_pdf": null,
+    "support_search": "https://pcsupport.lenovo.com/us/en/search?query=ThinkPad+X1+Carbon+Gen+9&searchLocation=PSP_DOCS",
+    "parts": {
+      "official_support": {
+        "fru": "N/A (check MTM)",
+        "desc_en": "ThinkPad X1 Carbon Gen 9 official HMM/parts lookup (use exact MTM)",
+        "desc_pl": "ThinkPad X1 Carbon Gen 9 oficjalny HMM/parts lookup (użyj dokładnego MTM)",
+        "steps_en": [
+          "Open Lenovo Support and search: ThinkPad X1 Carbon Gen 9",
+          "Find exact MTM on label/DMI.",
+          "Download HMM for that MTM and use listed FRU numbers."
+        ],
+        "steps": [
+          "Otwórz Lenovo Support i wyszukaj: ThinkPad X1 Carbon Gen 9",
+          "Sprawdź dokładny MTM na etykiecie/DMI.",
+          "Pobierz HMM dla tego MTM i użyj podanych numerów FRU."
+        ]
+      },
+      "service_notes": {
+        "fru": "N/A",
+        "desc_en": "Common service parts (battery/RAM/SSD/fan/keyboard) are MTM-specific.",
+        "desc_pl": "Typowe części serwisowe (bateria/RAM/SSD/wentylator/klawiatura) zależą od MTM.",
+        "steps_en": [
+          "Disconnect AC and internal battery before service.",
+          "Use HMM screw map for your exact model."
+        ],
+        "steps": [
+          "Odłącz zasilacz i baterię wewnętrzną przed serwisem.",
+          "Użyj mapy śrub z HMM dla dokładnego modelu."
+        ]
+      }
+    }
+  },
+  "ThinkPad L13 Gen 1": {
+    "hmm_pdf": null,
+    "support_search": "https://pcsupport.lenovo.com/us/en/search?query=ThinkPad+L13+Gen+1&searchLocation=PSP_DOCS",
+    "parts": {
+      "official_support": {
+        "fru": "N/A (check MTM)",
+        "desc_en": "ThinkPad L13 Gen 1 official HMM/parts lookup (use exact MTM)",
+        "desc_pl": "ThinkPad L13 Gen 1 oficjalny HMM/parts lookup (użyj dokładnego MTM)",
+        "steps_en": [
+          "Open Lenovo Support and search: ThinkPad L13 Gen 1",
+          "Find exact MTM on label/DMI.",
+          "Download HMM for that MTM and use listed FRU numbers."
+        ],
+        "steps": [
+          "Otwórz Lenovo Support i wyszukaj: ThinkPad L13 Gen 1",
+          "Sprawdź dokładny MTM na etykiecie/DMI.",
+          "Pobierz HMM dla tego MTM i użyj podanych numerów FRU."
+        ]
+      },
+      "service_notes": {
+        "fru": "N/A",
+        "desc_en": "Common service parts (battery/RAM/SSD/fan/keyboard) are MTM-specific.",
+        "desc_pl": "Typowe części serwisowe (bateria/RAM/SSD/wentylator/klawiatura) zależą od MTM.",
+        "steps_en": [
+          "Disconnect AC and internal battery before service.",
+          "Use HMM screw map for your exact model."
+        ],
+        "steps": [
+          "Odłącz zasilacz i baterię wewnętrzną przed serwisem.",
+          "Użyj mapy śrub z HMM dla dokładnego modelu."
+        ]
+      }
+    }
+  },
+  "ThinkPad L14 Gen 2": {
+    "hmm_pdf": null,
+    "support_search": "https://pcsupport.lenovo.com/us/en/search?query=ThinkPad+L14+Gen+2&searchLocation=PSP_DOCS",
+    "parts": {
+      "official_support": {
+        "fru": "N/A (check MTM)",
+        "desc_en": "ThinkPad L14 Gen 2 official HMM/parts lookup (use exact MTM)",
+        "desc_pl": "ThinkPad L14 Gen 2 oficjalny HMM/parts lookup (użyj dokładnego MTM)",
+        "steps_en": [
+          "Open Lenovo Support and search: ThinkPad L14 Gen 2",
+          "Find exact MTM on label/DMI.",
+          "Download HMM for that MTM and use listed FRU numbers."
+        ],
+        "steps": [
+          "Otwórz Lenovo Support i wyszukaj: ThinkPad L14 Gen 2",
+          "Sprawdź dokładny MTM na etykiecie/DMI.",
+          "Pobierz HMM dla tego MTM i użyj podanych numerów FRU."
+        ]
+      },
+      "service_notes": {
+        "fru": "N/A",
+        "desc_en": "Common service parts (battery/RAM/SSD/fan/keyboard) are MTM-specific.",
+        "desc_pl": "Typowe części serwisowe (bateria/RAM/SSD/wentylator/klawiatura) zależą od MTM.",
+        "steps_en": [
+          "Disconnect AC and internal battery before service.",
+          "Use HMM screw map for your exact model."
+        ],
+        "steps": [
+          "Odłącz zasilacz i baterię wewnętrzną przed serwisem.",
+          "Użyj mapy śrub z HMM dla dokładnego modelu."
+        ]
+      }
+    }
+  },
+  "ThinkPad L15 Gen 1": {
+    "hmm_pdf": null,
+    "support_search": "https://pcsupport.lenovo.com/us/en/search?query=ThinkPad+L15+Gen+1&searchLocation=PSP_DOCS",
+    "parts": {
+      "official_support": {
+        "fru": "N/A (check MTM)",
+        "desc_en": "ThinkPad L15 Gen 1 official HMM/parts lookup (use exact MTM)",
+        "desc_pl": "ThinkPad L15 Gen 1 oficjalny HMM/parts lookup (użyj dokładnego MTM)",
+        "steps_en": [
+          "Open Lenovo Support and search: ThinkPad L15 Gen 1",
+          "Find exact MTM on label/DMI.",
+          "Download HMM for that MTM and use listed FRU numbers."
+        ],
+        "steps": [
+          "Otwórz Lenovo Support i wyszukaj: ThinkPad L15 Gen 1",
+          "Sprawdź dokładny MTM na etykiecie/DMI.",
+          "Pobierz HMM dla tego MTM i użyj podanych numerów FRU."
+        ]
+      },
+      "service_notes": {
+        "fru": "N/A",
+        "desc_en": "Common service parts (battery/RAM/SSD/fan/keyboard) are MTM-specific.",
+        "desc_pl": "Typowe części serwisowe (bateria/RAM/SSD/wentylator/klawiatura) zależą od MTM.",
+        "steps_en": [
+          "Disconnect AC and internal battery before service.",
+          "Use HMM screw map for your exact model."
+        ],
+        "steps": [
+          "Odłącz zasilacz i baterię wewnętrzną przed serwisem.",
+          "Użyj mapy śrub z HMM dla dokładnego modelu."
+        ]
+      }
+    }
+  },
+  "ThinkPad E14 Gen 2": {
+    "hmm_pdf": null,
+    "support_search": "https://pcsupport.lenovo.com/us/en/search?query=ThinkPad+E14+Gen+2&searchLocation=PSP_DOCS",
+    "parts": {
+      "official_support": {
+        "fru": "N/A (check MTM)",
+        "desc_en": "ThinkPad E14 Gen 2 official HMM/parts lookup (use exact MTM)",
+        "desc_pl": "ThinkPad E14 Gen 2 oficjalny HMM/parts lookup (użyj dokładnego MTM)",
+        "steps_en": [
+          "Open Lenovo Support and search: ThinkPad E14 Gen 2",
+          "Find exact MTM on label/DMI.",
+          "Download HMM for that MTM and use listed FRU numbers."
+        ],
+        "steps": [
+          "Otwórz Lenovo Support i wyszukaj: ThinkPad E14 Gen 2",
+          "Sprawdź dokładny MTM na etykiecie/DMI.",
+          "Pobierz HMM dla tego MTM i użyj podanych numerów FRU."
+        ]
+      },
+      "service_notes": {
+        "fru": "N/A",
+        "desc_en": "Common service parts (battery/RAM/SSD/fan/keyboard) are MTM-specific.",
+        "desc_pl": "Typowe części serwisowe (bateria/RAM/SSD/wentylator/klawiatura) zależą od MTM.",
+        "steps_en": [
+          "Disconnect AC and internal battery before service.",
+          "Use HMM screw map for your exact model."
+        ],
+        "steps": [
+          "Odłącz zasilacz i baterię wewnętrzną przed serwisem.",
+          "Użyj mapy śrub z HMM dla dokładnego modelu."
+        ]
+      }
+    }
+  },
+  "ThinkPad E15 Gen 2": {
+    "hmm_pdf": null,
+    "support_search": "https://pcsupport.lenovo.com/us/en/search?query=ThinkPad+E15+Gen+2&searchLocation=PSP_DOCS",
+    "parts": {
+      "official_support": {
+        "fru": "N/A (check MTM)",
+        "desc_en": "ThinkPad E15 Gen 2 official HMM/parts lookup (use exact MTM)",
+        "desc_pl": "ThinkPad E15 Gen 2 oficjalny HMM/parts lookup (użyj dokładnego MTM)",
+        "steps_en": [
+          "Open Lenovo Support and search: ThinkPad E15 Gen 2",
+          "Find exact MTM on label/DMI.",
+          "Download HMM for that MTM and use listed FRU numbers."
+        ],
+        "steps": [
+          "Otwórz Lenovo Support i wyszukaj: ThinkPad E15 Gen 2",
+          "Sprawdź dokładny MTM na etykiecie/DMI.",
+          "Pobierz HMM dla tego MTM i użyj podanych numerów FRU."
+        ]
+      },
+      "service_notes": {
+        "fru": "N/A",
+        "desc_en": "Common service parts (battery/RAM/SSD/fan/keyboard) are MTM-specific.",
+        "desc_pl": "Typowe części serwisowe (bateria/RAM/SSD/wentylator/klawiatura) zależą od MTM.",
+        "steps_en": [
+          "Disconnect AC and internal battery before service.",
+          "Use HMM screw map for your exact model."
+        ],
+        "steps": [
+          "Odłącz zasilacz i baterię wewnętrzną przed serwisem.",
+          "Użyj mapy śrub z HMM dla dokładnego modelu."
+        ]
+      }
+    }
+  },
+  "ThinkPad P50": {
+    "hmm_pdf": null,
+    "support_search": "https://pcsupport.lenovo.com/us/en/search?query=ThinkPad+P50&searchLocation=PSP_DOCS",
+    "parts": {
+      "official_support": {
+        "fru": "N/A (check MTM)",
+        "desc_en": "ThinkPad P50 official HMM/parts lookup (use exact MTM)",
+        "desc_pl": "ThinkPad P50 oficjalny HMM/parts lookup (użyj dokładnego MTM)",
+        "steps_en": [
+          "Open Lenovo Support and search: ThinkPad P50",
+          "Find exact MTM on label/DMI.",
+          "Download HMM for that MTM and use listed FRU numbers."
+        ],
+        "steps": [
+          "Otwórz Lenovo Support i wyszukaj: ThinkPad P50",
+          "Sprawdź dokładny MTM na etykiecie/DMI.",
+          "Pobierz HMM dla tego MTM i użyj podanych numerów FRU."
+        ]
+      },
+      "service_notes": {
+        "fru": "N/A",
+        "desc_en": "Common service parts (battery/RAM/SSD/fan/keyboard) are MTM-specific.",
+        "desc_pl": "Typowe części serwisowe (bateria/RAM/SSD/wentylator/klawiatura) zależą od MTM.",
+        "steps_en": [
+          "Disconnect AC and internal battery before service.",
+          "Use HMM screw map for your exact model."
+        ],
+        "steps": [
+          "Odłącz zasilacz i baterię wewnętrzną przed serwisem.",
+          "Użyj mapy śrub z HMM dla dokładnego modelu."
+        ]
+      }
+    }
+  },
+  "ThinkPad P51": {
+    "hmm_pdf": null,
+    "support_search": "https://pcsupport.lenovo.com/us/en/search?query=ThinkPad+P51&searchLocation=PSP_DOCS",
+    "parts": {
+      "official_support": {
+        "fru": "N/A (check MTM)",
+        "desc_en": "ThinkPad P51 official HMM/parts lookup (use exact MTM)",
+        "desc_pl": "ThinkPad P51 oficjalny HMM/parts lookup (użyj dokładnego MTM)",
+        "steps_en": [
+          "Open Lenovo Support and search: ThinkPad P51",
+          "Find exact MTM on label/DMI.",
+          "Download HMM for that MTM and use listed FRU numbers."
+        ],
+        "steps": [
+          "Otwórz Lenovo Support i wyszukaj: ThinkPad P51",
+          "Sprawdź dokładny MTM na etykiecie/DMI.",
+          "Pobierz HMM dla tego MTM i użyj podanych numerów FRU."
+        ]
+      },
+      "service_notes": {
+        "fru": "N/A",
+        "desc_en": "Common service parts (battery/RAM/SSD/fan/keyboard) are MTM-specific.",
+        "desc_pl": "Typowe części serwisowe (bateria/RAM/SSD/wentylator/klawiatura) zależą od MTM.",
+        "steps_en": [
+          "Disconnect AC and internal battery before service.",
+          "Use HMM screw map for your exact model."
+        ],
+        "steps": [
+          "Odłącz zasilacz i baterię wewnętrzną przed serwisem.",
+          "Użyj mapy śrub z HMM dla dokładnego modelu."
+        ]
+      }
+    }
+  },
+  "ThinkPad P52": {
+    "hmm_pdf": null,
+    "support_search": "https://pcsupport.lenovo.com/us/en/search?query=ThinkPad+P52&searchLocation=PSP_DOCS",
+    "parts": {
+      "official_support": {
+        "fru": "N/A (check MTM)",
+        "desc_en": "ThinkPad P52 official HMM/parts lookup (use exact MTM)",
+        "desc_pl": "ThinkPad P52 oficjalny HMM/parts lookup (użyj dokładnego MTM)",
+        "steps_en": [
+          "Open Lenovo Support and search: ThinkPad P52",
+          "Find exact MTM on label/DMI.",
+          "Download HMM for that MTM and use listed FRU numbers."
+        ],
+        "steps": [
+          "Otwórz Lenovo Support i wyszukaj: ThinkPad P52",
+          "Sprawdź dokładny MTM na etykiecie/DMI.",
+          "Pobierz HMM dla tego MTM i użyj podanych numerów FRU."
+        ]
+      },
+      "service_notes": {
+        "fru": "N/A",
+        "desc_en": "Common service parts (battery/RAM/SSD/fan/keyboard) are MTM-specific.",
+        "desc_pl": "Typowe części serwisowe (bateria/RAM/SSD/wentylator/klawiatura) zależą od MTM.",
+        "steps_en": [
+          "Disconnect AC and internal battery before service.",
+          "Use HMM screw map for your exact model."
+        ],
+        "steps": [
+          "Odłącz zasilacz i baterię wewnętrzną przed serwisem.",
+          "Użyj mapy śrub z HMM dla dokładnego modelu."
+        ]
+      }
+    }
+  },
+  "ThinkPad P1 Gen 3": {
+    "hmm_pdf": null,
+    "support_search": "https://pcsupport.lenovo.com/us/en/search?query=ThinkPad+P1+Gen+3&searchLocation=PSP_DOCS",
+    "parts": {
+      "official_support": {
+        "fru": "N/A (check MTM)",
+        "desc_en": "ThinkPad P1 Gen 3 official HMM/parts lookup (use exact MTM)",
+        "desc_pl": "ThinkPad P1 Gen 3 oficjalny HMM/parts lookup (użyj dokładnego MTM)",
+        "steps_en": [
+          "Open Lenovo Support and search: ThinkPad P1 Gen 3",
+          "Find exact MTM on label/DMI.",
+          "Download HMM for that MTM and use listed FRU numbers."
+        ],
+        "steps": [
+          "Otwórz Lenovo Support i wyszukaj: ThinkPad P1 Gen 3",
+          "Sprawdź dokładny MTM na etykiecie/DMI.",
+          "Pobierz HMM dla tego MTM i użyj podanych numerów FRU."
+        ]
+      },
+      "service_notes": {
+        "fru": "N/A",
+        "desc_en": "Common service parts (battery/RAM/SSD/fan/keyboard) are MTM-specific.",
+        "desc_pl": "Typowe części serwisowe (bateria/RAM/SSD/wentylator/klawiatura) zależą od MTM.",
+        "steps_en": [
+          "Disconnect AC and internal battery before service.",
+          "Use HMM screw map for your exact model."
+        ],
+        "steps": [
+          "Odłącz zasilacz i baterię wewnętrzną przed serwisem.",
+          "Użyj mapy śrub z HMM dla dokładnego modelu."
+        ]
+      }
+    }
   }
 }

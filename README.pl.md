@@ -6,14 +6,14 @@
 
 OpenHMM to darmowy, lokalny, read-only panel sprzętowy dla laptopów Lenovo ThinkPad z Linuxem. Pokazuje stan sprzętu, informacje naprawcze FRU/HMM, lokalne testery i narzędzia offline — bez chmury, telemetrii i zewnętrznych wywołań API.
 
-> Chcesz nagrać demo? Użyj `./demo.sh` (X11 + ffmpeg) i dołącz `demo.gif` do PR/issue.
+> Opcjonalnie: nagraj demo GIF na GitHuba przez `./demo.sh` (wymaga X11 + `ffmpeg`). Domyślnie odpala `./dashboard`, otwiera go i nagrywa `demo.gif` (20 s). Opcje: `./demo.sh -h`.
 
 ## Szybki start
 
 ```bash
 ./install.sh            # bootstrap: sprawdza Pythona, tworzy .venv, instaluje zależności
 # ./install.sh --clean  # opcjonalnie: usuwa .venv/cache i instaluje od nowa
-./status                # podsumowanie w terminalu
+./status                # podsumowanie w terminalu (albo ./status.sh)
 ./dashboard             # lokalny panel web: http://127.0.0.1:5066
 ```
 
@@ -42,6 +42,7 @@ OpenHMM to darmowy, lokalny, read-only panel sprzętowy dla laptopów Lenovo Thi
 ./status --full          # pełny inwentarz sprzętu
 ./status --sec           # raporty security-rocket (read-only)
 ./status --check         # werdykt dla skryptów (exit 0/1/2)
+./status --diagnose      # pełne lokalne sprawdzenie komputera (CPU/RAM/GPU/dysk/temperatury/bateria/fan)
 
 # Token do dashboardu
 ./status --token-generate  # generuje mocny token, zapisuje do domyślnego pliku (0600), drukuje raz
@@ -163,6 +164,7 @@ To **nie** jest zalecany domyślny tryb. Lepiej zostać przy localhost + tunel/V
 |---|---|
 | `GET /api/hardware` | Maszyna, sensory, wentylator, bateria, CPU, RAM, distro, GPU, storage, batteries_detail |
 | `GET /api/health` | Werdykt zdrowia; zużycie baterii osobno od thermals/fan |
+| `GET /api/diagnose` | Pełne lokalne sprawdzenie komputera (bez zewnętrznych API) |
 | `GET /api/inventory` | Pełny inwentarz sprzętu |
 | `GET /api/inventory?show_serial=true` | Inwentarz z serialami/UUID |
 | `GET /api/fru/{model}?lang=en|pl` | Dane FRU/naprawy z lokalizacją |

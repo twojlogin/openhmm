@@ -133,6 +133,7 @@ def get_thinkpad_model() -> dict:
     vendor = read_dmi_file("/sys/class/dmi/id/sys_vendor")
     product_name = read_dmi_file("/sys/class/dmi/id/product_name")
     product_version = read_dmi_file("/sys/class/dmi/id/product_version")
+    product_family = read_dmi_file("/sys/class/dmi/id/product_family")
     board_name = read_dmi_file("/sys/class/dmi/id/board_name")
     board_version = read_dmi_file("/sys/class/dmi/id/board_version")
     bios_version = read_dmi_file("/sys/class/dmi/id/bios_version")
@@ -149,13 +150,14 @@ def get_thinkpad_model() -> dict:
                 break
 
     is_lenovo = "lenovo" in vendor.lower() or "lenovo" in board_name.lower()
-    is_thinkpad = "thinkpad" in model.lower() or "thinkpad" in product_name.lower()
+    is_thinkpad = any("thinkpad" in (v or "").lower() for v in (model, product_name, product_version, product_family, board_name))
 
     return {
         "vendor": vendor or "Unknown",
         "model": model,
         "product_code": product_name,
         "product_version": product_version,
+        "product_family": product_family,
         "board_name": board_name,
         "board_version": board_version,
         "bios_version": bios_version,
@@ -714,7 +716,7 @@ def _size_to_gib(val) -> float | None:
         return None
     if isinstance(val, (int, float)):
         return float(val)
-    s = str(val).strip().upper().replace(" ", "")
+    s = str(val).strip().upper().replace(" ", "").replace(",", ".")
     try:
         import re as _re
         m = _re.match(r"^([0-9]+(?:\.[0-9]+)?)(KIB|MIB|GIB|TIB|KB|MB|GB|TB|K|M|G|T|B)?$", s)
@@ -826,6 +828,132 @@ def match_profile(hw: dict, profile: dict) -> dict:
     elif "yellow" in vals or "unknown" in vals:
         overall = "yellow"
     return {"profile": profile.get("id"), "name": profile.get("name"), "overall": overall, "checks": checks}
+
+
+def _cpu_tier(cores: int) -> str:
+    if cores >= 16:
+        return "excellent"
+    if cores >= 8:
+        return "good"
+    if cores >= 6:
+        return "ok"
+    if cores >= 4:
+        return "fair"
+    if cores >= 2:
+        return "weak"
+    return "unknown"
+
+
+def _ram_tier(gib: float | None) -> str:
+    if gib is None:
+        return "unknown"
+    if gib >= 32:
+        return "excellent"
+    if gib >= 16:
+        return "good"
+    if gib >= 8:
+        return "ok"
+    if gib >= 4:
+        return "fair"
+    if gib >= 2:
+        return "weak"
+    return "very-weak"
+
+
+def diagnose(data: dict | None = None) -> dict:
+    """Full local computer check report (no external APIs)."""
+    data = data if data is not None else get_all()
+    machine = data.get("machine", {})
+    cpu = data.get("cpu", {})
+    mem = data.get("memory", {})
+    gpus = get_gpu_info()
+    storage = get_storage_info()
+    health = assess_health(data)
+    bats = get_batteries_detail()
+    net = get_net_ifaces()
+
+    cores = int(cpu.get("cores") or 0)
+    threads = int(cpu.get("threads") or 0)
+    ram_gib = None
+    if mem.get("MemTotal"):
+        try:
+            ram_gib = round(int(mem["MemTotal"]) / 1024 / 1024, 1)
+        except Exception:
+            ram_gib = None
+    disk_total_gib = None
+    for d in storage:
+        sz = _size_to_gib(d.get("size"))
+        if sz and (disk_total_gib is None or sz > disk_total_gib):
+            disk_total_gib = round(sz, 1)
+
+    gpu_names = [g.get("name", "N/A") for g in gpus if g.get("name") not in (None, "", "N/A")]
+    gpu_ok = bool(gpu_names)
+
+    checks = {}
+    checks["cpu"] = {
+        "status": "ok" if cores >= 4 else ("warn" if cores >= 2 else "crit"),
+        "detail": f"{cpu.get('model') or 'N/A'} ({cores}C/{threads}T, tier: {_cpu_tier(cores)})",
+    }
+    checks["ram"] = {
+        "status": "ok" if (ram_gib or 0) >= 8 else ("warn" if (ram_gib or 0) >= 4 else "crit"),
+        "detail": f"{ram_gib} GiB (tier: {_ram_tier(ram_gib)})" if ram_gib is not None else "N/A",
+    }
+    checks["disk"] = {
+        "status": "ok" if (disk_total_gib or 0) >= 64 else ("warn" if (disk_total_gib or 0) > 0 else "unknown"),
+        "detail": f"{disk_total_gib} GiB largest disk" if disk_total_gib is not None else "N/A",
+    }
+    checks["gpu"] = {
+        "status": "ok" if gpu_ok else "warn",
+        "detail": ", ".join(gpu_names) if gpu_names else "N/A",
+    }
+    checks["temp"] = {
+        "status": health.get("temp", {}).get("status", "unknown"),
+        "detail": (f"max {health['temp']['max']}°C" if health.get("temp", {}).get("max") is not None else "N/A")
+                  + f" (warn {health.get('temp',{}).get('warn_thr')}°C / crit {health.get('temp',{}).get('crit_thr')}°C)",
+    }
+    checks["fan"] = {
+        "status": health.get("fan", {}).get("status", "unknown"),
+        "detail": f"level={health.get('fan',{}).get('level','N/A')} speed={health.get('fan',{}).get('speed','N/A')} RPM",
+    }
+    checks["battery"] = {
+        "status": health.get("battery_overall", "unknown"),
+        "detail": ", ".join([f"{n}: wear {b.get('wear_pct','N/A')}% ({b.get('wear_status','?')})" for n, b in (bats or {}).items()]) or "No battery / N/A",
+    }
+
+    notes = []
+    if not machine.get("supported"):
+        notes.append("Model not in ThinkPad DMI map (showing raw DMI).")
+    if ram_gib is not None and ram_gib < 8:
+        notes.append("Low RAM: 8 GiB+ recommended for comfortable multitasking.")
+    if health.get("temp", {}).get("status") == "crit":
+        notes.append("CPU temperature critical: check cooling, paste, fan, and thinkfan.")
+    elif health.get("temp", {}).get("status") == "warn":
+        notes.append("CPU temperature elevated: consider cleaning heatsink/fan.")
+    if any(b.get("wear_status") == "crit" for b in (bats or {}).values()):
+        notes.append("Battery wear is high (>=40%): consider replacement.")
+    if not notes:
+        notes.append("No critical issues detected by local checks.")
+
+    overall = "ok"
+    vals = [c.get("status") for c in checks.values()]
+    if "crit" in vals:
+        overall = "crit"
+    elif "warn" in vals or "unknown" in vals:
+        overall = "warn"
+
+    return {
+        "overall": overall,
+        "machine": machine,
+        "cpu": {"model": cpu.get("model", "N/A"), "cores": cores, "threads": threads, "tier": _cpu_tier(cores)},
+        "memory": {"total_gib": ram_gib, "available_gib": round(int(mem["MemAvailable"]) / 1024 / 1024, 1) if mem.get("MemAvailable") else None, "tier": _ram_tier(ram_gib)},
+        "gpu": gpus,
+        "storage": storage,
+        "network": {"interfaces": list((net or {}).keys()), "count": len(net or {})},
+        "health": health,
+        "batteries": bats,
+        "checks": checks,
+        "notes": notes,
+    }
 
 
 def get_all() -> dict:

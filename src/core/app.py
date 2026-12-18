@@ -166,12 +166,101 @@ def api_health():
     return jsonify(sys_reader.assess_health(sys_reader.get_all()))
 
 
+@app.get("/api/diagnose")
+def api_diagnose():
+    """Full local computer check (no external APIs)."""
+    d = sys_reader.get_all()
+    d["distro"] = distro_mod.detect()
+    return jsonify(sys_reader.diagnose(d))
+
+
+def _generic_fru_entry(model: str) -> dict:
+    m = (model or "Lenovo").strip()
+    is_thinkpad = "thinkpad" in m.lower()
+    brand = "ThinkPad" if is_thinkpad else "Lenovo"
+    support = f"https://pcsupport.lenovo.com/us/en/search?query={m.replace(' ', '+')}&searchLocation=PSP_DOCS"
+    parts_lookup = "https://pcsupport.lenovo.com/us/en/products"
+    return {
+        "generic": True,
+        "model": m,
+        "hmm_pdf": None,
+        "support_search": support,
+        "parts_lookup": parts_lookup,
+        "note_en": f"No exact FRU/HMM entry for '{m}' in local DB yet. Use Lenovo Support search with your exact model/MTM (from label or DMI) to find the official Hardware Maintenance Manual and FRU part numbers.",
+        "note_pl": f"Brak dokładnego wpisu FRU/HMM dla '{m}' w lokalnej bazie. Użyj wyszukiwarki Lenovo Support z dokładnym modelem/MTM (z etykiety lub DMI), aby znaleźć oficjalny Hardware Maintenance Manual i numery FRU.",
+        "parts": {
+            "official_support": {
+                "fru": "N/A",
+                "desc_en": f"{brand} support search (HMM/FRU by exact model/MTM)",
+                "desc_pl": f"Wyszukiwarka wsparcia {brand} (HMM/FRU po dokładnym modelu/MTM)",
+                "steps_en": [
+                    f"Open Lenovo Support and search for: {m}",
+                    "Check the product label / DMI for exact MTM (Machine Type Model).",
+                    "Download the Hardware Maintenance Manual (HMM) for your exact MTM.",
+                    "Use FRU numbers from HMM/parts lookup - do not guess by similar model name.",
+                ],
+                "steps": [
+                    f"Otwórz Lenovo Support i wyszukaj: {m}",
+                    "Sprawdź etykietę produktu / DMI, aby poznać dokładny MTM (Machine Type Model).",
+                    "Pobierz Hardware Maintenance Manual (HMM) dla dokładnego MTM.",
+                    "Używaj numerów FRU z HMM/parts lookup - nie zgaduj po podobnej nazwie modelu.",
+                ],
+            },
+            "battery": {
+                "fru": "N/A (model-specific)",
+                "desc_en": "Battery (FRU depends on exact MTM)",
+                "desc_pl": "Bateria (FRU zależy od dokładnego MTM)",
+                "steps_en": ["Power off, disconnect AC.", "Use HMM for your exact model before disassembly.", "Internal batteries require bottom cover removal; disconnect battery first."],
+                "steps": ["Wyłącz laptop, odłącz zasilacz.", "Użyj HMM dla dokładnego modelu przed rozkręceniem.", "Baterie wewnętrzne wymagają zdjęcia dolnej pokrywy; najpierw odłącz baterię."],
+            },
+            "ram_ssd_fan": {
+                "fru": "N/A (model-specific)",
+                "desc_en": "RAM / SSD / fan (common service parts)",
+                "desc_pl": "RAM / SSD / wentylator (typowe części serwisowe)",
+                "steps_en": ["Check HMM for screw map and connectors.", "Disconnect internal battery before service.", "Use correct FRU for fan/heatsink assembly."],
+                "steps": ["Sprawdź HMM: mapa śrub i złącz.", "Odłącz baterię wewnętrzną przed serwisem.", "Użyj właściwego FRU dla modułu wentylator/radiator."],
+            },
+        },
+    }
+
+
 @app.get("/api/fru/<path:model>")
 def api_fru(model):
     db = load_json("fru_db.json", {})
     entry = db.get(model)
     if not entry:
-        return jsonify({"error": "model not in db", "models": list(db.keys())})
+        # Try case-insensitive / prefix match to a known family (e.g. T480s -> T480).
+        mlow = (model or "").lower().strip()
+        for k, v in db.items():
+            if k.lower() == mlow:
+                entry = v
+                break
+        if not entry:
+            # Prefer longer keys to avoid short accidental matches.
+            for k in sorted(db.keys(), key=len, reverse=True):
+                kl = k.lower()
+                if mlow.startswith(kl) or kl.startswith(mlow):
+                    entry = v = db[k]
+                    break
+        if not entry:
+            # Generic fallback for unknown Lenovo/ThinkPad models.
+            entry = _generic_fru_entry(model)
+            lang = request.args.get("lang", "en")
+            lang = lang if lang in ("pl", "en") else "en"
+            localized = json.loads(json.dumps(entry))
+            localized["note"] = localized.get("note_pl" if lang == "pl" else "note_en", "")
+            for part in localized.get("parts", {}).values():
+                if lang == "en":
+                    if part.get("desc_en"):
+                        part["desc"] = part["desc_en"]
+                    if part.get("steps_en"):
+                        part["steps_localized"] = part["steps_en"]
+                else:
+                    if part.get("desc_pl"):
+                        part["desc"] = part["desc_pl"]
+                    if part.get("steps"):
+                        part["steps_localized"] = part["steps"]
+            return jsonify(localized)
     lang = request.args.get("lang", "en")
     lang = lang if lang in ("pl", "en") else "en"
     localized = json.loads(json.dumps(entry))

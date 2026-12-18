@@ -56,6 +56,8 @@ def main():
                     help="Full hardware inventory (GPU/disks/RAM/network/USB/displays/audio/DMI).")
     ap.add_argument("--check", action="store_true",
                     help="Script mode: one-line verdict + exit code (0=ok, 1=warn, 2=crit).")
+    ap.add_argument("--diagnose", action="store_true",
+                    help="Full local computer check (CPU/RAM/GPU/disk/temps/battery/fan) with verdicts. No external APIs.")
     ap.add_argument("--token-generate", action="store_true",
                     help="Generate a strong dashboard token, save it to the token file (0600), print it once, and exit.")
     ap.add_argument("--token-path", action="store_true",
@@ -111,6 +113,17 @@ def main():
           f"wear={h['worst_wear_pct'] if h['worst_wear_pct'] is not None else '?'}%) --")
     for bn, bi in h["batteries"].items():
         print(f"  {bn}: wear={bi['wear_pct'] if bi['wear_pct'] is not None else '?'}% [{bi['status']}]")
+    if a.diagnose:
+        diag = sys_reader.diagnose(d)
+        diag["distro"] = di
+        print(f"\n-- DIAGNOSE: {diag['overall'].upper()} --")
+        for k, v in (diag.get("checks") or {}).items():
+            print(f"  [{(v.get('status') or '?').upper():>7}] {k}: {v.get('detail','')}")
+        if diag.get("notes"):
+            print("  Notes:")
+            for n in diag["notes"]:
+                print(f"   - {n}")
+        d["diagnose"] = diag
     if a.check:
         print(f"CHECK: {h['overall']}")
         raise SystemExit({"ok": 0, "warn": 1, "crit": 2, "unknown": 3}[h["overall"]])

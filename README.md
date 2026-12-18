@@ -6,15 +6,17 @@
 
 OpenHMM is a free, local, read-only hardware dashboard for Lenovo ThinkPad laptops running Linux. It shows live hardware health, repair info, local hardware testers, and offline tools — without cloud, telemetry, or external API calls.
 
-> Want to see it in action? Record a quick demo with `./demo.sh` (X11 + ffmpeg) and attach `demo.gif` to your PR/issue.
+> Optional: record a demo GIF for GitHub with `./demo.sh` (requires X11 + `ffmpeg`). By default it starts `./dashboard`, opens it, and records `demo.gif` (20s). Options: `./demo.sh -h`.
 
 ## Quick start
 
 ```bash
 ./install.sh            # bootstrap: checks Python, creates .venv, installs deps
 # ./install.sh --clean  # optional: remove .venv/caches and reinstall from scratch
-./status                # terminal summary
+./status                # terminal summary (or ./status.sh)
+./start.sh              # start dashboard (same as ./dashboard)
 ./dashboard             # local web UI: http://127.0.0.1:5066
+./stop.sh               # stop dashboard started from this repo
 ```
 
 > You can also run `./install` (same as `./install.sh`). If you downloaded a ZIP and lost executable bits, use `bash install.sh`.
@@ -42,6 +44,7 @@ OpenHMM is a free, local, read-only hardware dashboard for Lenovo ThinkPad lapto
 ./status --full          # full hardware inventory
 ./status --sec           # read-only security-rocket reports
 ./status --check         # script-friendly health verdict (exit 0/1/2)
+./status --diagnose      # full local computer check (CPU/RAM/GPU/disk/temps/battery/fan)
 
 # Dashboard token helpers
 ./status --token-generate  # generate strong token, save to default token file (0600), print once
@@ -163,6 +166,7 @@ This is **not** the recommended default. Prefer localhost + tunnel/VPN.
 |---|---|
 | `GET /api/hardware` | Machine, sensors, fan, battery, CPU, memory, distro, GPU, storage, batteries_detail |
 | `GET /api/health` | Health verdict; battery wear reported separately from system thermals/fan |
+| `GET /api/diagnose` | Full local computer check (CPU/RAM/GPU/disk/temps/battery/fan, no external APIs) |
 | `GET /api/inventory` | Full hardware inventory |
 | `GET /api/inventory?show_serial=true` | Inventory including serials/UUIDs |
 | `GET /api/fru/{model}?lang=en|pl` | FRU/repair data with localized fields |

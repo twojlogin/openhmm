@@ -56,6 +56,12 @@ async function loadLang(){
   set('btn-refresh-roms', L.emu_refresh_roms);
   set('emu-setup-info', L.emu_setup_info);
   set('emu-controls-summary', L.emu_controls);
+  set('diag-title', L.diag_title || 'Computer check');
+  set('diag-sub', L.diag_sub || 'Local diagnostic summary (no external APIs).');
+  set('t8', L.tab_browser || 'Browser detect');
+  set('browser-detect-title', L.browser_detect_title || 'Browser hardware detect');
+  set('browser-detect-sub', L.browser_detect_sub || 'Local browser-side check (WebGL/navigator/screen).');
+  set('btn-browser-detect', L.browser_detect_btn || 'Scan browser');
 }
 
 function toggleLang(){ lang = (lang === 'pl' ? 'en' : 'pl'); localStorage.setItem('openhmm-lang', lang); loadLang().then(updateStats); }
@@ -64,9 +70,9 @@ function fontSize(d){ const b=document.body; const cur=parseFloat(getComputedSty
 (function initView(){ if(localStorage.getItem('openhmm-theme')==='light') document.body.classList.add('light'); const fs=localStorage.getItem('openhmm-fs'); if(fs) document.body.style.fontSize=fs; })();
 
 function tab(w){
-  const ids=['hw','fru','help','sec','run','test','emu'];
+  const ids=['hw','fru','help','sec','run','test','emu','browser'];
   ids.forEach(id=>{ const el=document.getElementById(id); if(el) el.style.display = id===w ? 'block':'none'; });
-  const map={hw:'t1',fru:'t2',help:'t3',sec:'t4',run:'t5',test:'t6',emu:'t7'};
+  const map={hw:'t1',fru:'t2',help:'t3',sec:'t4',run:'t5',test:'t6',emu:'t7',browser:'t8'};
   Object.entries(map).forEach(([k,v])=>{ const b=document.getElementById(v); if(b) b.className = k===w?'active':''; });
   if(w==='help') loadHelp();
   if(w==='sec') { /* wait for user action */ }
@@ -90,10 +96,19 @@ function renderFru(f){
   const box=document.getElementById('fru-info'); box.textContent='';
   const links=document.getElementById('fru-links'); links.textContent='';
   if(f && f.hmm_pdf) links.appendChild(safeLink(f.hmm_pdf,'Official HMM / PDF'));
+  if(f && f.support_search) links.appendChild(safeLink(f.support_search,'Lenovo Support (this model)'));
+  if(f && f.parts_lookup) links.appendChild(safeLink(f.parts_lookup,'Parts Lookup'));
   links.appendChild(safeLink('https://pcsupport.lenovo.com/','Lenovo Support'));
-  if(!f || f.error){ box.textContent=JSON.stringify(f||{},null,2); return; }
+  if(f && f.note) { const n=mk('div','small',f.note); n.style.marginBottom='10px'; box.appendChild(n); }
+  if(!f || f.error){
+    if(f && f.error==='model not in db'){
+      box.appendChild(mk('div','small','No local FRU entry for this model yet. Use the Lenovo Support links above with your exact MTM.'));
+      return;
+    }
+    box.textContent=JSON.stringify(f||{},null,2); return;
+  }
   const parts=f.parts||{}; const names=Object.keys(parts);
-  if(!names.length){ box.textContent=JSON.stringify(f,null,2); return; }
+  if(!names.length){ if(!f.note) box.textContent=JSON.stringify(f,null,2); return; }
   const grid=mk('div','fru-grid');
   names.forEach(name=>{
     const p=parts[name]||{}; const card=mk('div','fru-part');
@@ -448,6 +463,7 @@ function loadFileToFrame(inputId, frameId, loaderPath, type){
   const inp=document.getElementById(inputId); const frame=document.getElementById(frameId);
   if(!inp.files || !inp.files[0]){ alert('Select a local file first.'); return; }
   const f=inp.files[0]; const url=URL.createObjectURL(f);
+  frame.style.display='block';
   frame.src=loaderPath;
   frame.onload=()=>{ frame.contentWindow.postMessage({type, name:f.name, url}, '*'); };
 }
@@ -464,6 +480,7 @@ async function loadDoomFromRoms(){
       if(!r.ok) continue;
       const blob=await r.blob();
       const url=URL.createObjectURL(blob);
+      frame.style.display='block';
       frame.src='/static/emulators/dos.html';
       frame.onload=()=>{ frame.contentWindow.postMessage({type:'dos', name:p.split('/').pop(), url}, '*'); };
       return;
@@ -481,6 +498,7 @@ async function loadRomInto(file, type){
     if(!r.ok) throw new Error('HTTP '+r.status);
     const blob=await r.blob();
     const url=URL.createObjectURL(blob);
+    frame.style.display='block';
     frame.src=t.loader;
     frame.onload=()=>{ frame.contentWindow.postMessage({type:t.msg, name:file, url}, '*'); };
   }catch(e){ alert('Failed to load ROM: '+e); }
@@ -516,13 +534,56 @@ function toggleEmuSetup(){
   el.style.display = el.style.display==='none' ? 'block' : 'none';
 }
 
+async function loadDiagnose(){
+  const box=document.getElementById('diag-box'); const out=document.getElementById('diag-result');
+  if(!box||!out) return;
+  box.style.display='block';
+  out.textContent='Checking...';
+  try{
+    const d=await (await fetch('/api/diagnose')).json();
+    out.textContent='';
+    const head=mk('div');
+    head.appendChild(mk('span',null,(L.diag_result||'Result')+': '));
+    head.appendChild(mk('span','badge '+(d.overall==='ok'?'ok':d.overall==='crit'?'crit':'warn'), (d.overall||'unknown').toUpperCase()));
+    out.appendChild(head);
+    const grid=mk('div','verdict-grid');
+    Object.entries(d.checks||{}).forEach(([k,v])=>{
+      const item=mk('div','verdict-item');
+      const st=(v.status==='ok'||v.status==='green')?'ok':(v.status==='crit'||v.status==='red')?'crit':'warn';
+      const label=mk('div'); label.textContent=k.toUpperCase()+': '; label.appendChild(mk('span','badge '+st,(v.status||'?').toUpperCase()));
+      item.appendChild(label); item.appendChild(mk('div','small',v.detail||''));
+      grid.appendChild(item);
+    });
+    out.appendChild(grid);
+    if(Array.isArray(d.notes) && d.notes.length){
+      const notes=mk('div','small'); notes.style.marginTop='10px';
+      notes.appendChild(mk('div',null,(L.diag_notes||'Notes')+':'));
+      const ul=document.createElement('ul'); ul.style.margin='6px 0 0 18px';
+      d.notes.forEach(n=>{ const li=document.createElement('li'); li.textContent=n; ul.appendChild(li); });
+      notes.appendChild(ul); out.appendChild(notes);
+    }
+  }catch(e){ out.textContent='ERR '+e; }
+}
+
+async function runBrowserDetect(){
+  const out=document.getElementById('browser-detect-out');
+  if(!out) return;
+  out.textContent='Scanning browser APIs...';
+  try{
+    const det=new BrowserHardwareDetector();
+    const hw=await det.detectAll();
+    out.textContent='';
+    renderBrowserDetect(hw,'browser-detect-out');
+  }catch(e){ out.textContent='ERR '+e; }
+}
+
 function bindEvents(){
   const on=(id,fn)=>{ const el=document.getElementById(id); if(el) el.addEventListener('click',fn); };
   on('langbtn', toggleLang);
   on('themebtn', toggleTheme);
   on('font-plus', ()=>fontSize(1));
   on('font-minus', ()=>fontSize(-1));
-  on('checkbtn', updateStats);
+  on('checkbtn', async ()=>{ await updateStats(); await loadDiagnose(); });
   on('btn-load-inv', loadInv);
   on('btn-can-i-run', runCanI);
   on('btn-tone-left', ()=>playTone('left'));
@@ -543,11 +604,12 @@ function bindEvents(){
   on('btn-emu-setup-info', toggleEmuSetup);
   on('btn-sec-run', loadSec);
   on('btn-sec-load', loadSecFromFile);
+  on('btn-browser-detect', runBrowserDetect);
   document.querySelectorAll('[data-tab]').forEach(btn=>btn.addEventListener('click',()=>tab(btn.dataset.tab)));
 }
 
 bindEvents();
 buildKeyboard();
 setInterval(updateStats, 5000);
-updateStats();
+updateStats().then(loadDiagnose);
 pollGamepads();
