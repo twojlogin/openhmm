@@ -29,14 +29,6 @@
     </div>
   </div>
 
-  <p><button id="checkbtn" class="primary">Check my computer</button></p>
-
-  <div class="box" id="diag-box" style="display:none">
-    <h3 id="diag-title">Computer check</h3>
-    <div class="small" id="diag-sub">Local diagnostic summary (no external APIs).</div>
-    <div id="diag-result" style="margin-top:10px"></div>
-  </div>
-
   <div class="tabs">
     <button id="t1" class="active" data-tab="hw">Hardware</button>
     <button id="t2" data-tab="fru">Repair (FRU/HMM)</button>
@@ -46,6 +38,14 @@
     <button id="t6" data-tab="test">Testers</button>
     <button id="t7" data-tab="emu">Emulators</button>
     <button id="t8" data-tab="browser">Browser detect</button>
+  </div>
+
+  <p><button id="checkbtn" class="primary">Check my computer</button></p>
+
+  <div class="box" id="diag-box" style="display:none">
+    <h3 id="diag-title">Computer check</h3>
+    <div class="small" id="diag-sub">Local diagnostic summary (no external APIs).</div>
+    <div id="diag-result" style="margin-top:10px"></div>
   </div>
 
   <div id="hw">
@@ -73,7 +73,19 @@
     <div id="fru-info"></div>
   </div>
 
-  <div class="box" id="help" style="display:none"><h3 id="h-help"></h3><pre id="help-info" style="max-height:500px"></pre></div>
+  <div class="box" id="help" style="display:none">
+    <h3 id="h-help"></h3>
+    <div class="small" style="margin-bottom:10px">Quick local commands. No cloud, no telemetry.</div>
+    <div class="cards" style="margin-bottom:12px">
+      <div class="mini"><h4>Start / Stop</h4><div class="small"><code>./install.sh</code><br><code>./start.sh</code> / <code>./dashboard</code><br><code>./stop.sh</code></div></div>
+      <div class="mini"><h4>Status / Diagnose</h4><div class="small"><code>./status</code><br><code>./status --diagnose</code><br><code>./status --check</code></div></div>
+      <div class="mini"><h4>Token / Remote</h4><div class="small"><code>./status --token-generate</code><br><code>./dashboard --tunnel</code><br><span class="muted">Default bind: 127.0.0.1</span></div></div>
+    </div>
+    <details class="raw" open>
+      <summary>README</summary>
+      <pre id="help-info" style="max-height:500px;margin-top:8px"></pre>
+    </details>
+  </div>
 
   <div class="box" id="sec" style="display:none">
     <h3 id="h-sec"></h3>
