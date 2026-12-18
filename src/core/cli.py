@@ -81,7 +81,10 @@ def main():
     import distro as _distro
     print(_distro.BANNER)
     di = _distro.detect()
-    print(f"Distro: {di['name']} → menedżer: {di['pkg_manager']} ({di['install_cmd']}) | firewall: {di['firewall']}")
+    if a.lang == "pl":
+        print(f"Distro: {di['name']} → menedżer: {di['pkg_manager']} ({di['install_cmd']}) | firewall: {di['firewall']}")
+    else:
+        print(f"Distro: {di['name']} | package manager: {di['pkg_manager']} ({di['install_cmd']}) | firewall: {di['firewall']}")
     d = sys_reader.get_all()
     d["distro"] = di
     m = d["machine"]
@@ -116,20 +119,23 @@ def main():
     if a.diagnose:
         diag = sys_reader.diagnose(d)
         diag["distro"] = di
-        print(f"\n-- DIAGNOSE: {diag['overall'].upper()} --")
+        label = "DIAGNOSTYKA" if a.lang == "pl" else "DIAGNOSE"
+        notes_label = "Uwagi" if a.lang == "pl" else "Notes"
+        print(f"\n-- {label}: {diag['overall'].upper()} --")
         for k, v in (diag.get("checks") or {}).items():
             print(f"  [{(v.get('status') or '?').upper():>7}] {k}: {v.get('detail','')}")
         if diag.get("notes"):
-            print("  Notes:")
+            print(f"  {notes_label}:")
             for n in diag["notes"]:
                 print(f"   - {n}")
         d["diagnose"] = diag
     if a.check:
         print(f"CHECK: {h['overall']}")
         raise SystemExit({"ok": 0, "warn": 1, "crit": 2, "unknown": 3}[h["overall"]])
-    print(f"\n-- {L.get('battery', 'Battery')} --")
-    for bn, bi in d["battery"].items():
-        print(f"  {bn}: {bi.get('capacity','?')}% status={bi.get('status','?')}")
+    if not a.diagnose:
+        print(f"\n-- {L.get('battery', 'Battery')} --")
+        for bn, bi in d["battery"].items():
+            print(f"  {bn}: {bi.get('capacity','?')}% status={bi.get('status','?')}")
     if a.sec:
         import sec_bridge
         print(f"\n-- {L.get('tab_security', 'Security')} (read-only, security-rocket) --")
