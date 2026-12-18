@@ -101,11 +101,16 @@ function renderFru(f){
   links.appendChild(safeLink('https://pcsupport.lenovo.com/','Lenovo Support'));
   if(f && f.note) { const n=mk('div','small',f.note); n.style.marginBottom='10px'; box.appendChild(n); }
   if(!f || f.error){
-    if(f && f.error==='model not in db'){
+    const hasParts = !!(f && f.parts && Object.keys(f.parts).length);
+    // Generic fallback may include error='model not in db' but still provides useful parts/links.
+    if(f && f.error === 'model not in db' && !hasParts){
       box.appendChild(mk('div','small','No local FRU entry for this model yet. Use the Lenovo Support links above with your exact MTM.'));
       return;
     }
-    box.textContent=JSON.stringify(f||{},null,2); return;
+    if(f && f.error && !(f.error === 'model not in db' && hasParts)){
+      box.textContent=JSON.stringify(f,null,2);
+      return;
+    }
   }
   const parts=f.parts||{}; const names=Object.keys(parts);
   if(!names.length){ if(!f.note) box.textContent=JSON.stringify(f,null,2); return; }
