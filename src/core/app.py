@@ -248,6 +248,21 @@ def api_fru(model):
                 entry = v
                 break
         if not entry:
+            # If request refers to this machine (by model name or MTM), try alternate local keys.
+            try:
+                mi = sys_reader.get_thinkpad_model()
+                machine_ids = {(mi.get("product_code") or "").lower().strip(),
+                               (mi.get("model") or "").lower().strip(),
+                               (mi.get("product_version") or "").lower().strip()}
+                machine_ids.discard("")
+            except Exception:
+                machine_ids = set()
+            if mlow in machine_ids:
+                for k, v in db.items():
+                    if k.lower().strip() in machine_ids:
+                        entry = v
+                        break
+        if not entry:
             # Prefer longer keys to avoid short accidental matches.
             for k in sorted(db.keys(), key=len, reverse=True):
                 kl = k.lower()

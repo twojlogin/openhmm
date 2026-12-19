@@ -18,7 +18,7 @@ TUNNEL_CONFIG="${OPENHMM_CLOUDFLARE_CONFIG:-}"
 
 while [ $# -gt 0 ]; do
   case "$1" in
-    --token-generate|--token-path)
+    --token-generate|--token-path|--version)
       exec "$OPENHMM_PY" "$ROOT/src/core/cli.py" "$@"
       ;;
     --tunnel)
@@ -130,7 +130,9 @@ kill_ours() { # $1=port → kill only THIS repo's dashboard process holding the 
   for p in $pids; do
     cmd="$(tr '\0' ' ' < "/proc/$p/cmdline" 2>/dev/null || true)"
     # Kill only when cmdline points to this repo's app.py.
-    if printf '%s' "$cmd" | grep -Fq "$app_py"; then
+    local cwd
+    cwd="$(readlink -f "/proc/$p/cwd" 2>/dev/null || true)"
+    if printf '%s' "$cmd" | grep -Fq "$app_py" || { printf '%s' "$cmd" | grep -Eq '(^|[ /])app\.py($| )' && [ "$cwd" = "$ROOT/src/core" ]; }; then
       echo "[*] Stopping old dashboard (pid $p) on port $1..."
       kill "$p" 2>/dev/null || true
     fi

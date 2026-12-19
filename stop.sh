@@ -9,17 +9,24 @@ kill_pid_if_ours() {
   local p="$1"
   [ -n "$p" ] || return 0
   [ -d "/proc/$p" ] || return 0
-  local cmd
+  local cmd cwd
   cmd="$(tr '\0' ' ' < "/proc/$p/cmdline" 2>/dev/null || true)"
+  cwd="$(readlink -f "/proc/$p/cwd" 2>/dev/null || true)"
+  # Match only this repo's dashboard process.
   if printf '%s' "$cmd" | grep -Fq "$APP_PY"; then
-    echo "[*] Stopping OpenHMM dashboard (pid $p)..."
-    kill "$p" 2>/dev/null || true
-    FOUND=1
+    :
+  elif printf '%s' "$cmd" | grep -Eq '(^|[ /])app\.py($| )' && [ "$cwd" = "$ROOT/src/core" ]; then
+    :
+  else
+    return 0
   fi
+  echo "[*] Stopping OpenHMM dashboard (pid $p)..."
+  kill "$p" 2>/dev/null || true
+  FOUND=1
 }
 
 # By cmdline (most reliable, repo-specific)
-for p in $(pgrep -f "$APP_PY" 2>/dev/null || true); do
+for p in $(pgrep -f "app.py" 2>/dev/null || true); do
   kill_pid_if_ours "$p"
 done
 
@@ -39,10 +46,17 @@ fi
 for _ in $(seq 1 20); do
   sleep 0.1
   still=0
-  for p in $(pgrep -f "$APP_PY" 2>/dev/null || true); do
-    if [ -d "/proc/$p" ]; then still=1; break; fi
+  for p in $(pgrep -f "app.py" 2>/dev/null || true); do
+    if [ -d "/proc/$p" ]; then
+      cmd="$(tr '\0' ' ' < "/proc/$p/cmdline" 2>/dev/null || true)"
+      cwd="$(readlink -f "/proc/$p/cwd" 2>/dev/null || true)"
+      if printf '%s' "$cmd" | grep -Fq "$APP_PY" || { printf '%s' "$cmd" | grep -Eq '(^|[ /])app\.py($| )' && [ "$cwd" = "$ROOT/src/core" ]; }; then
+        still=1; break
+      fi
+    fi
   done
   [ "$still" -eq 0 ] && break
 done
 
+rm -f "$ROOT/.cache/dashboard.pid" 2>/dev/null || true
 echo "[+] OpenHMM stopped."

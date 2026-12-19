@@ -34,6 +34,18 @@ def _generate_token_file(path: Path) -> str:
     return token_store.generate_token_file(path)
 
 
+def _openhmm_version() -> str:
+    try:
+        here = Path(__file__).resolve()
+        pyproject = here.parents[2] / "pyproject.toml"
+        for line in pyproject.read_text(encoding="utf-8").splitlines():
+            if line.startswith("version ="):
+                return line.split("=", 1)[1].strip().strip('"').strip("'")
+    except Exception:
+        pass
+    return "unknown"
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--lang", default="en", choices=["pl", "en"])
@@ -46,11 +58,16 @@ def main():
                     help="Script mode: one-line verdict + exit code (0=ok, 1=warn, 2=crit).")
     ap.add_argument("--diagnose", action="store_true",
                     help="Full local computer check (CPU/RAM/GPU/disk/temps/battery/fan) with verdicts. No external APIs.")
+    ap.add_argument("--version", action="store_true",
+                    help="Print OpenHMM version and exit.")
     ap.add_argument("--token-generate", action="store_true",
                     help="Generate a strong dashboard token, save it to the token file (0600), print it once, and exit.")
     ap.add_argument("--token-path", action="store_true",
                     help="Print the default dashboard token file path and exit.")
     a = ap.parse_args()
+    if a.version:
+        print(_openhmm_version())
+        raise SystemExit(0)
     if a.token_path:
         print(token_store.default_token_file())
         raise SystemExit(0)
