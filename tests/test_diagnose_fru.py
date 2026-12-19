@@ -45,12 +45,12 @@ class TestDiagnoseAndFru(unittest.TestCase):
 
     def test_fru_unknown_model_fallback_contract(self):
         r = self.client.get("/api/fru/ThinkPad%20X999%20Ultra?lang=en", headers=_auth_headers())
-        self.assertEqual(r.status_code, 200)
+        # Unknown model is honest: not found in local DB, but returns useful fallback (no fake FRU numbers).
+        self.assertEqual(r.status_code, 404)
         j = r.get_json()
         self.assertIsInstance(j, dict)
-        # New clear contract
         self.assertTrue(j.get("fallback"))
-        self.assertEqual(j.get("status"), "fallback")
+        self.assertEqual(j.get("status"), "unknown_model")
         # Backward-compat fields (kept so older clients/scripts don't break)
         self.assertEqual(j.get("error"), "model not in db")
         self.assertIsInstance(j.get("models"), list)
@@ -61,10 +61,11 @@ class TestDiagnoseAndFru(unittest.TestCase):
         self.assertIn("lenovo.com", j.get("support_search", "").lower())
         self.assertIsInstance(j.get("parts"), dict)
         self.assertGreater(len(j["parts"]), 0)
-        # localized part fields
-        first = next(iter(j["parts"].values()))
-        self.assertIn("fru", first)
-        self.assertTrue(first.get("desc") or first.get("desc_en"))
+        # No fake FRU numbers
+        for part in j["parts"].values():
+            self.assertIn("fru", part)
+            self.assertNotRegex(str(part.get("fru", "")), r"^[0-9A-Z]{7}$")
+            self.assertTrue(part.get("desc") or part.get("desc_en"))
 
 
 if __name__ == "__main__":

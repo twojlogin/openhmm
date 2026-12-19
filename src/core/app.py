@@ -230,7 +230,7 @@ def api_fru(model):
                     entry = v = db[k]
                     break
         if not entry:
-            # Generic fallback for unknown Lenovo/ThinkPad models.
+            # Unknown model: return honest fallback (no fake FRU numbers) with clear status.
             entry = _generic_fru_entry(model)
             lang = request.args.get("lang", "en")
             lang = lang if lang in ("pl", "en") else "en"
@@ -238,6 +238,8 @@ def api_fru(model):
             # Backward-compatible fields for older clients/scripts.
             localized["error"] = "model not in db"
             localized["models"] = list(db.keys())
+            localized["status"] = "unknown_model"
+            localized["fallback"] = True
             localized["note"] = localized.get("note_pl" if lang == "pl" else "note_en", "")
             for part in localized.get("parts", {}).values():
                 if lang == "en":
@@ -250,7 +252,7 @@ def api_fru(model):
                         part["desc"] = part["desc_pl"]
                     if part.get("steps"):
                         part["steps_localized"] = part["steps"]
-            return jsonify(localized)
+            return jsonify(localized), 404
     lang = request.args.get("lang", "en")
     lang = lang if lang in ("pl", "en") else "en"
     localized = json.loads(json.dumps(entry))
