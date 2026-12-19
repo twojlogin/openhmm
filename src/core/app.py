@@ -167,7 +167,8 @@ def _generic_fru_entry(model: str) -> dict:
     support = f"https://pcsupport.lenovo.com/us/en/search?query={m.replace(' ', '+')}&searchLocation=PSP_DOCS"
     parts_lookup = "https://pcsupport.lenovo.com/us/en/products"
     return {
-        "generic": True,
+        "fallback": True,
+        "status": "fallback",
         "model": m,
         "hmm_pdf": None,
         "support_search": support,
@@ -234,6 +235,7 @@ def api_fru(model):
             lang = request.args.get("lang", "en")
             lang = lang if lang in ("pl", "en") else "en"
             localized = json.loads(json.dumps(entry))
+            # Backward-compatible fields for older clients/scripts.
             localized["error"] = "model not in db"
             localized["models"] = list(db.keys())
             localized["note"] = localized.get("note_pl" if lang == "pl" else "note_en", "")
