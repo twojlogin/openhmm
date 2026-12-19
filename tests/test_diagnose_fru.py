@@ -68,5 +68,51 @@ class TestDiagnoseAndFru(unittest.TestCase):
             self.assertTrue(part.get("desc") or part.get("desc_en"))
 
 
+
+class TestMyMachineProfile(unittest.TestCase):
+    def setUp(self):
+        self.client = app.test_client()
+        self._old_xdg = os.environ.get("XDG_CONFIG_HOME")
+
+    def tearDown(self):
+        if self._old_xdg is None:
+            os.environ.pop("XDG_CONFIG_HOME", None)
+        else:
+            os.environ["XDG_CONFIG_HOME"] = self._old_xdg
+
+    def test_my_machine_profile_shape(self):
+        r = self.client.get("/api/my-machine-profile", headers=_auth_headers())
+        self.assertEqual(r.status_code, 200)
+        j = r.get_json()
+        for k in ("model", "product_code", "support_search", "parts_lookup", "parts"):
+            self.assertIn(k, j)
+        self.assertIn("lenovo.com", j["support_search"].lower())
+        self.assertIsInstance(j["parts"], dict)
+
+    def test_save_local_fru_and_merge(self):
+        import tempfile, json as _json
+        with tempfile.TemporaryDirectory() as td:
+            os.environ["XDG_CONFIG_HOME"] = td
+            # save template
+            r = self.client.post("/api/fru-local/save", headers={**_auth_headers(), "Content-Type":"application/json"}, json={})
+            self.assertEqual(r.status_code, 200)
+            j = r.get_json()
+            self.assertTrue(j.get("ok"))
+            saved = os.path.join(td, "openhmm", "fru_local.json")
+            self.assertTrue(os.path.exists(saved))
+            data = _json.loads(open(saved, encoding="utf-8").read())
+            self.assertIsInstance(data, dict)
+            self.assertGreater(len(data), 0)
+
+            # merge is visible via FRU endpoint for saved model
+            import urllib.parse
+            model = j.get("model")
+            r2 = self.client.get(f"/api/fru/{urllib.parse.quote(model, safe='')}?lang=en", headers=_auth_headers())
+            self.assertEqual(r2.status_code, 200)
+            j2 = r2.get_json()
+            # saved entry should be returned (not unknown fallback)
+            self.assertNotEqual(j2.get("status"), "unknown_model")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -399,6 +399,9 @@ def api_fru_local_save():
                 db = {}
         except Exception:
             db = {}
+    # Do not overwrite an existing local entry unless explicitly requested.
+    if model in db and not body.get("force"):
+        return jsonify({"ok": False, "exists": True, "path": str(p), "model": model, "error": "entry already exists (use force=true to overwrite)"}), 409
     db[model] = entry
     fd = os.open(str(p), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, "w", encoding="utf-8") as f:

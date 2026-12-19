@@ -65,5 +65,6 @@
   "browser_detect_title": "Browser hardware detect",
   "browser_detect_sub": "Local browser-side check (WebGL/navigator/screen). Useful as a quick view, but it can be masked by privacy settings. For real Linux hardware data use Diagnose.",
   "browser_detect_btn": "Scan browser",
-  "export_json": "Export JSON"
+  "export_json": "Export JSON",
+  "copy_diagnostics": "Copy diagnostics"
 }

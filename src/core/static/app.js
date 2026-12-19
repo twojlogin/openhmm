@@ -59,6 +59,7 @@ async function loadLang(){
   set('diag-title', L.diag_title || 'Computer check');
   set('diag-sub', L.diag_sub || 'Local diagnostic summary (no external APIs).');
   set('exportbtn', L.export_json || 'Export JSON');
+  set('copydiagbtn', L.copy_diagnostics || 'Copy diagnostics');
   set('t8', L.tab_browser || 'Browser detect');
   set('browser-detect-title', L.browser_detect_title || 'Browser hardware detect');
   set('browser-detect-sub', L.browser_detect_sub || 'Local browser-side check (WebGL/navigator/screen).');
@@ -604,6 +605,16 @@ async function exportDiagnostics(){
   }catch(e){ alert('Export failed: '+e); }
 }
 
+async function copyDiagnostics(){
+  const btn=document.getElementById('copydiagbtn');
+  try{
+    const d = await (await fetch('/api/diagnose')).json();
+    const txt = JSON.stringify(d, null, 2);
+    await navigator.clipboard.writeText(txt);
+    if(btn){ const old=btn.textContent; btn.textContent='Copied'; setTimeout(()=>{btn.textContent=old;},1200); }
+  }catch(e){ alert('Copy failed: '+e); }
+}
+
 async function downloadMachineProfile(){
   try{
     const d = await (await fetch('/api/my-machine-profile')).json();
@@ -634,6 +645,7 @@ function bindEvents(){
   on('font-minus', ()=>fontSize(-1));
   on('checkbtn', async ()=>{ await updateStats(); await loadDiagnose(); });
   on('exportbtn', exportDiagnostics);
+  on('copydiagbtn', copyDiagnostics);
   on('btn-machine-profile', downloadMachineProfile);
   on('btn-save-fru-local', saveFruLocal);
   on('btn-load-inv', loadInv);
