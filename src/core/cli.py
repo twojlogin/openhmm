@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """openhmm CLI — quick hardware readout in the terminal. English by default, --lang pl available."""
-import argparse, json, os, secrets, sys
+import argparse, json, os, sys
 from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import sys_reader
+import token_store
 
 def load_lang(lang):
     base = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", f"{lang}.json")
@@ -24,26 +25,13 @@ def max_cpu_temp(sensors):
     return m
 
 def _default_token_file() -> Path:
-    base = os.environ.get("XDG_CONFIG_HOME")
-    root = Path(base) if base else Path.home() / ".config"
-    return root / "openhmm" / "dashboard.token"
+    # Backward-compatible wrapper (used by local code/tests importing this name).
+    return token_store.default_token_file()
 
 
 def _generate_token_file(path: Path) -> str:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    token = secrets.token_urlsafe(32)
-    fd = os.open(str(path), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as f:
-            f.write(token + "\n")
-    except Exception:
-        try:
-            os.close(fd)
-        except Exception:
-            pass
-        raise
-    os.chmod(path, 0o600)
-    return token
+    # Backward-compatible wrapper (used by local code/tests importing this name).
+    return token_store.generate_token_file(path)
 
 
 def main():
@@ -64,11 +52,11 @@ def main():
                     help="Print the default dashboard token file path and exit.")
     a = ap.parse_args()
     if a.token_path:
-        print(_default_token_file())
+        print(token_store.default_token_file())
         raise SystemExit(0)
     if a.token_generate:
-        target = Path(os.environ.get("OPENHMM_TOKEN_FILE", "")).expanduser() if os.environ.get("OPENHMM_TOKEN_FILE") else _default_token_file()
-        token = _generate_token_file(target)
+        target = token_store.configured_token_file()
+        token = token_store.generate_token_file(target)
         print(f"Token saved: {target}")
         print("Permissions: 0600 (owner read/write only)")
         print("Token (shown once; store safely; do not paste into logs/screenshots/issues):")
