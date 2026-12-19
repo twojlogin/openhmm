@@ -1,6 +1,6 @@
 /**
  * Browser-side hardware detection for OpenHMM (separate tab).
- * Adapted from hardware-detect.js (MATRIXHUNT ULTIMATE, MIT, Arkadiusz Slowik).
+ * Adapted from hardware-detect.js (MATRIXHUNT ULTIMATE, MIT, h5n1).
  * Local-only browser APIs: WebGL, navigator, screen, Gamepad, WebGPU, Battery.
  */
 class BrowserHardwareDetector {

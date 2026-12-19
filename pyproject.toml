@@ -9,7 +9,7 @@ description = "OpenHMM — free hardware dashboard for Lenovo ThinkPad (DMI + hw
 readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "MIT"}
-authors = [{name = "Arek (H5N1) & contributors"}]
+authors = [{name = "h5n1 & contributors"}]
 dependencies = ["flask>=3.0"]
 [project.scripts]
 openhmm = "core.cli:main"
