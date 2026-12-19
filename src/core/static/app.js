@@ -58,6 +58,7 @@ async function loadLang(){
   set('emu-controls-summary', L.emu_controls);
   set('diag-title', L.diag_title || 'Computer check');
   set('diag-sub', L.diag_sub || 'Local diagnostic summary (no external APIs).');
+  set('exportbtn', L.export_json || 'Export JSON');
   set('t8', L.tab_browser || 'Browser detect');
   set('browser-detect-title', L.browser_detect_title || 'Browser hardware detect');
   set('browser-detect-sub', L.browser_detect_sub || 'Local browser-side check (WebGL/navigator/screen).');
@@ -99,12 +100,19 @@ function renderFru(f){
   if(f && f.support_search) links.appendChild(safeLink(f.support_search,'Lenovo Support (this model)'));
   if(f && f.parts_lookup) links.appendChild(safeLink(f.parts_lookup,'Parts Lookup'));
   links.appendChild(safeLink('https://pcsupport.lenovo.com/','Lenovo Support'));
+  const isFallback = !!(f && (f.fallback || f.status === 'fallback' || f.status === 'unknown_model' || f.error === 'model not in db'));
+  if(isFallback){
+    const b=mk('div');
+    b.appendChild(mk('span','badge warn','UNKNOWN MODEL / MTM LOOKUP'));
+    b.appendChild(mk('span','small','  No exact FRU in local DB. Use support links; do not guess FRU numbers.'));
+    b.style.marginBottom='10px';
+    box.appendChild(b);
+  }
   if(f && f.note) { const n=mk('div','small',f.note); n.style.marginBottom='10px'; box.appendChild(n); }
   if(!f || f.error){
     const hasParts = !!(f && f.parts && Object.keys(f.parts).length);
-    const isFallback = !!(f && (f.fallback || f.status === 'fallback' || (f.error === 'model not in db' && hasParts)));
     // Generic fallback may include backward-compatible error='model not in db' but still provides useful parts/links.
-    if(f && f.error === 'model not in db' && !isFallback){
+    if(f && f.error === 'model not in db' && !isFallback && !hasParts){
       box.appendChild(mk('div','small','No local FRU entry for this model yet. Use the Lenovo Support links above with your exact MTM.'));
       return;
     }
@@ -583,6 +591,19 @@ async function runBrowserDetect(){
   }catch(e){ out.textContent='ERR '+e; }
 }
 
+async function exportDiagnostics(){
+  try{
+    const d = await (await fetch('/api/diagnose')).json();
+    const blob = new Blob([JSON.stringify(d, null, 2)], {type:'application/json'});
+    const a = document.createElement('a');
+    const ts = new Date().toISOString().replace(/[:.]/g,'-');
+    a.href = URL.createObjectURL(blob);
+    a.download = `openhmm-diagnose-${ts}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href), 1500);
+  }catch(e){ alert('Export failed: '+e); }
+}
+
 function bindEvents(){
   const on=(id,fn)=>{ const el=document.getElementById(id); if(el) el.addEventListener('click',fn); };
   on('langbtn', toggleLang);
@@ -590,6 +611,7 @@ function bindEvents(){
   on('font-plus', ()=>fontSize(1));
   on('font-minus', ()=>fontSize(-1));
   on('checkbtn', async ()=>{ await updateStats(); await loadDiagnose(); });
+  on('exportbtn', exportDiagnostics);
   on('btn-load-inv', loadInv);
   on('btn-can-i-run', runCanI);
   on('btn-tone-left', ()=>playTone('left'));

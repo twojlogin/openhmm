@@ -64,5 +64,6 @@
   "tab_browser": "Wykrywanie (przeglądarka)",
   "browser_detect_title": "Wykrywanie sprzętu przez przeglądarkę",
   "browser_detect_sub": "Lokalny test po stronie przeglądarki (WebGL/navigator/screen). Może być maskowany przez ustawienia prywatności. Prawdziwe dane Linuksa są w Diagnostyce / Sprawdź mój komputer.",
-  "browser_detect_btn": "Skanuj przeglądarkę"
+  "browser_detect_btn": "Skanuj przeglądarkę",
+  "export_json": "Eksportuj JSON"
 }
