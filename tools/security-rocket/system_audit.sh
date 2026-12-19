@@ -7,10 +7,16 @@
 # To są dane wrażliwe: nie wklejaj tego pliku do repozytorium ani na czat.
 
 set -uo pipefail
+umask 077
 
 OUTPUT="${1:-/tmp/system_audit_$(date +%Y%m%d_%H%M%S).txt}"
+if [ -e "$OUTPUT" ] && [ -L "$OUTPUT" ]; then
+  echo "Refusing symlinked output file: $OUTPUT" >&2
+  exit 1
+fi
 
 echo "=== AUDYT SYSTEMU: $(date) ===" > "$OUTPUT"
+chmod 600 "$OUTPUT" 2>/dev/null || true
 echo "Wynik: $OUTPUT" >&2
 
 {

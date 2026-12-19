@@ -62,8 +62,34 @@ def _token_ok(provided: str | None) -> bool:
     return hmac.compare_digest(provided, OPENHMM_TOKEN)
 
 
+def _same_origin_request() -> bool:
+    # Browser CSRF hardening: prefer Sec-Fetch-Site, then Origin.
+    sfs = (request.headers.get("Sec-Fetch-Site") or "").lower().strip()
+    if sfs:
+        return sfs in ("same-origin", "same-site", "none")
+    origin = (request.headers.get("Origin") or "").strip()
+    if origin:
+        try:
+            from urllib.parse import urlsplit
+            o = urlsplit(origin)
+            req_host = (request.host or "").lower()
+            origin_host = (o.hostname or "").lower()
+            if o.port:
+                origin_host = f"{origin_host}:{o.port}"
+            # If Origin omits explicit port, compare hostnames only.
+            if origin_host != req_host and (o.port or origin_host != req_host.split(":", 1)[0]):
+                return False
+            return o.scheme in ("http", "https")
+        except Exception:
+            return False
+    return True
+
+
 @app.before_request
 def require_token():
+    # CSRF/DNS-rebinding hardening for browser-initiated mutating requests.
+    if request.method in ("POST", "PUT", "PATCH", "DELETE") and not _same_origin_request():
+        return jsonify({"error": "forbidden cross-site request"}), 403
     if not OPENHMM_TOKEN:
         return None
     provided = request.cookies.get(OPENHMM_TOKEN_COOKIE)
@@ -72,13 +98,9 @@ def require_token():
         provided = auth[7:].strip() or provided
     provided = request.headers.get("X-OpenHMM-Token") or request.args.get("token") or provided
     if _token_ok(provided):
-        # Convenience: /?token=... sets cookie and redirects to clean local URL.
+        # Convenience: /?token=... sets cookie and redirects to a clean local URL.
         if request.args.get("token") and hmac.compare_digest(request.args.get("token", ""), OPENHMM_TOKEN):
-            clean = request.path or "/"
-            # Prevent open redirect: keep only local absolute paths.
-            if not clean.startswith("/") or clean.startswith("//") or "\\" in clean:
-                clean = "/"
-            resp = make_response(redirect(clean, code=302))
+            resp = make_response(redirect("/", code=302))
             secure = request.is_secure
             resp.set_cookie(OPENHMM_TOKEN_COOKIE, OPENHMM_TOKEN, httponly=True,
                             samesite="Lax", secure=secure, path="/")
@@ -331,26 +353,51 @@ def api_inventory():
     return jsonify(sys_reader.get_inventory(redact=not show_serial))
 
 
+_SECURITY_LOCK = __import__("threading").Lock()
+_SECURITY_LAST_TS = 0.0
+_SECURITY_LAST_RESULT = None
+_SECURITY_RUNNING = False
+
+
 @app.get("/api/security")
 def api_security():
+    global _SECURITY_LAST_TS, _SECURITY_LAST_RESULT, _SECURITY_RUNNING
     try:
         import sec_bridge
     except ImportError:
         from src.core import sec_bridge
-    # Read-only checks; run in parallel with short timeout so dashboard doesn't hang.
     import concurrent.futures
-    names = list(sec_bridge.READONLY_SCRIPTS)
-    with concurrent.futures.ThreadPoolExecutor(max_workers=len(names)) as ex:
-        futs = {ex.submit(sec_bridge.run_check, name, 20): name for name in names}
-        result = {}
-        for fut in concurrent.futures.as_completed(futs):
-            name = futs[fut]
-            try:
-                result[name] = fut.result()
-            except Exception as e:
-                result[name] = {"name": name, "ok": False, "output": f"Bridge error: {e}"}
-    # Keep stable key order
-    return jsonify({name: result.get(name, {"name": name, "ok": False, "output": "Missing result"}) for name in names})
+    import time
+
+    now = time.time()
+    with _SECURITY_LOCK:
+        if _SECURITY_LAST_RESULT is not None and (now - _SECURITY_LAST_TS) < 30:
+            return jsonify(_SECURITY_LAST_RESULT)
+        if _SECURITY_RUNNING:
+            return jsonify({"error": "security scan already running", "retry_after_seconds": 5}), 429
+        _SECURITY_RUNNING = True
+
+    try:
+        # Read-only checks; run in parallel with short timeout so dashboard doesn't hang.
+        names = list(sec_bridge.READONLY_SCRIPTS)
+        with concurrent.futures.ThreadPoolExecutor(max_workers=len(names)) as ex:
+            futs = {ex.submit(sec_bridge.run_check, name, 20): name for name in names}
+            result = {}
+            for fut in concurrent.futures.as_completed(futs):
+                name = futs[fut]
+                try:
+                    result[name] = fut.result()
+                except Exception as e:
+                    result[name] = {"name": name, "ok": False, "output": f"Bridge error: {e}"}
+        # Keep stable key order
+        out = {name: result.get(name, {"name": name, "ok": False, "output": "Missing result"}) for name in names}
+        with _SECURITY_LOCK:
+            _SECURITY_LAST_RESULT = out
+            _SECURITY_LAST_TS = time.time()
+        return jsonify(out)
+    finally:
+        with _SECURITY_LOCK:
+            _SECURITY_RUNNING = False
 
 
 @app.get("/api/my-machine-profile")
@@ -383,6 +430,10 @@ def api_my_machine_profile():
 
 @app.post("/api/fru-local/save")
 def api_fru_local_save():
+    if not _same_origin_request():
+        return jsonify({"error": "forbidden cross-site request"}), 403
+    if not request.is_json:
+        return jsonify({"error": "expected application/json"}), 415
     body = request.get_json(silent=True) or {}
     model = (body.get("model") or "").strip()
     if not model:
@@ -465,7 +516,18 @@ def serve_rom(filename):
     safe = Path(filename).name
     if Path(safe).suffix.lower() not in ALLOWED_ROM_EXT:
         return jsonify({"error": "file type not allowed"}), 400
-    if not (ROMS_DIR / safe).exists():
+    full = (ROMS_DIR / safe)
+    if not full.exists() or not full.is_file():
+        return jsonify({"error": "not found"}), 404
+    # Do not serve symlinks or files resolving outside ROMS_DIR.
+    if full.is_symlink():
+        return jsonify({"error": "not found"}), 404
+    try:
+        rp = full.resolve()
+        rd = ROMS_DIR.resolve()
+        if not rp.is_relative_to(rd):
+            return jsonify({"error": "not found"}), 404
+    except Exception:
         return jsonify({"error": "not found"}), 404
     return send_from_directory(str(ROMS_DIR), safe, as_attachment=False)
 

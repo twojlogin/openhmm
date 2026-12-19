@@ -34,28 +34,38 @@ if [ "$HAVE_KEY" -eq 0 ]; then
 fi
 echo "OK: klucze znalezione, można bezpiecznie wyłączyć hasła." | tee -a "$RUNFILE"
 
-# Ustaw PasswordAuthentication no
-if sudo grep -qE "^\s*PasswordAuthentication\s+no\s*$" /etc/ssh/sshd_config; then
-    echo "OK: PasswordAuthentication jest już ustawione na 'no'." | tee -a "$RUNFILE"
-else
-    echo "MODYFIKACJA: Ustawiam 'PasswordAuthentication no'." | tee -a "$RUNFILE"
-    sudo sed -i.bak -r 's/^\s*#?\s*PasswordAuthentication\s+.*/PasswordAuthentication no/' /etc/ssh/sshd_config
-fi
+ensure_sshd_setting() {
+    local key="$1" value="$2"
+    if sudo grep -qE "^\s*${key}\s+${value}\s*$" /etc/ssh/sshd_config; then
+        echo "OK: ${key} jest już ustawione na '${value}'." | tee -a "$RUNFILE"
+        return 0
+    fi
+    echo "MODYFIKACJA: Ustawiam '${key} ${value}'." | tee -a "$RUNFILE"
+    if sudo grep -qEi "^\s*#?\s*${key}\s+" /etc/ssh/sshd_config; then
+        sudo sed -i.bak -r "s/^\s*#?\s*${key}\s+.*/${key} ${value}/I" /etc/ssh/sshd_config
+    else
+        echo "${key} ${value}" | sudo tee -a /etc/ssh/sshd_config >/dev/null
+    fi
+}
 
-# Ustaw PermitRootLogin no
-if sudo grep -qE "^\s*PermitRootLogin\s+no\s*$" /etc/ssh/sshd_config; then
-    echo "OK: PermitRootLogin jest już ustawione na 'no'." | tee -a "$RUNFILE"
-else
-    echo "MODYFIKACJA: Ustawiam 'PermitRootLogin no'." | tee -a "$RUNFILE"
-    sudo sed -i.bak -r 's/^\s*#?\s*PermitRootLogin\s+.*/PermitRootLogin no/' /etc/ssh/sshd_config
-fi
+ensure_sshd_setting "PasswordAuthentication" "no"
+ensure_sshd_setting "PermitRootLogin" "no"
+ensure_sshd_setting "PubkeyAuthentication" "yes"
 
-# Ustaw PubkeyAuthentication yes
-if sudo grep -qE "^\s*PubkeyAuthentication\s+yes\s*$" /etc/ssh/sshd_config; then
-    echo "OK: PubkeyAuthentication jest już ustawione na 'yes'." | tee -a "$RUNFILE"
-else
-    echo "MODYFIKACJA: Ustawiam 'PubkeyAuthentication yes'." | tee -a "$RUNFILE"
-    sudo sed -i.bak -r 's/^\s*#?\s*PubkeyAuthentication\s+.*/PubkeyAuthentication yes/' /etc/ssh/sshd_config
+# Verify effective config when possible (catches Include/Match overrides).
+if command -v sshd >/dev/null 2>&1; then
+    if sudo sshd -t 2>>"$RUNFILE"; then
+        EFFECTIVE="$(sudo sshd -T 2>/dev/null || true)"
+        if [ -n "$EFFECTIVE" ]; then
+            echo "$EFFECTIVE" | grep -qi '^passwordauthentication no$' || { echo "ERROR: effective sshd config still allows password auth" | tee -a "$RUNFILE"; exit 4; }
+            echo "$EFFECTIVE" | grep -qi '^permitrootlogin no$' || { echo "ERROR: effective sshd config still allows root login" | tee -a "$RUNFILE"; exit 4; }
+            echo "$EFFECTIVE" | grep -qi '^pubkeyauthentication yes$' || { echo "ERROR: effective sshd config does not allow pubkey auth" | tee -a "$RUNFILE"; exit 4; }
+            echo "OK: effective sshd config verified." | tee -a "$RUNFILE"
+        fi
+    else
+        echo "ERROR: sshd config test failed" | tee -a "$RUNFILE"
+        exit 4
+    fi
 fi
 
 sudo systemctl reload sshd 2>/dev/null || sudo service ssh reload 2>/dev/null || true
