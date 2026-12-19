@@ -190,10 +190,11 @@ def scan_hardware_sensors() -> dict:
                     with open(t_in, "r") as f:
                         val = int(f.read().strip()) / 1000.0
                     # Kernel 7.x: thinkpad_acpi reports non-existent sensors as 0.
-                    # Some broken sensors also report small negative values; treat non-positive as invalid.
+                    # Some broken sensors also report small negative/near-zero values; treat non-positive as invalid.
+                    val = round(val, 1)
                     if val <= 0.0:
                         continue
-                    temp_data[label] = round(val, 1)
+                    temp_data[label] = val
                     # Real thresholds from the kernel (instead of guessed 85/95).
                     lim = {}
                     for suffix, key in (("_crit", "crit"), ("_max", "max"),
