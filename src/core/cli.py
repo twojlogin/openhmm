@@ -71,7 +71,7 @@ def main():
         token = _generate_token_file(target)
         print(f"Token saved: {target}")
         print("Permissions: 0600 (owner read/write only)")
-        print("Token (show once, store safely):")
+        print("Token (shown once; store safely; do not paste into logs/screenshots/issues):")
         print(token)
         print("\nUse:")
         print(f"  OPENHMM_TOKEN_FILE={target} ./dashboard")

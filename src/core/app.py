@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 import hmac
 import json
+import logging
 import os
+import re
 from pathlib import Path
 from urllib.parse import urlencode
 
@@ -66,6 +68,21 @@ def _resolve_openhmm_token() -> tuple[str, str]:
 
 
 OPENHMM_TOKEN, OPENHMM_TOKEN_SOURCE = _resolve_openhmm_token()
+
+
+class _RedactTokenFilter(logging.Filter):
+    def filter(self, record):
+        try:
+            msg = record.getMessage()
+            if "token=" in msg.lower():
+                record.msg = re.sub(r"([?&]token=)[^&\s]+", r"\1[REDACTED]", msg)
+                record.args = ()
+        except Exception:
+            pass
+        return True
+
+
+logging.getLogger("werkzeug").addFilter(_RedactTokenFilter())
 
 
 def _token_ok(provided: str | None) -> bool:
