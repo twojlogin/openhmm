@@ -604,6 +604,28 @@ async function exportDiagnostics(){
   }catch(e){ alert('Export failed: '+e); }
 }
 
+async function downloadMachineProfile(){
+  try{
+    const d = await (await fetch('/api/my-machine-profile')).json();
+    const blob = new Blob([JSON.stringify(d, null, 2)], {type:'application/json'});
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);
+    a.download='openhmm-my-machine.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+  }catch(e){ alert('Export failed: '+e); }
+}
+
+async function saveFruLocal(){
+  const st=document.getElementById('fru-local-status');
+  if(st) st.textContent='Saving...';
+  try{
+    const r=await fetch('/api/fru-local/save',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+    const d=await r.json();
+    if(st) st.textContent = d.ok ? ('Saved: '+(d.path||'local config')) : ('ERR: '+(d.error||'unknown'));
+  }catch(e){ if(st) st.textContent='ERR: '+e; }
+}
+
 function bindEvents(){
   const on=(id,fn)=>{ const el=document.getElementById(id); if(el) el.addEventListener('click',fn); };
   on('langbtn', toggleLang);
@@ -612,6 +634,8 @@ function bindEvents(){
   on('font-minus', ()=>fontSize(-1));
   on('checkbtn', async ()=>{ await updateStats(); await loadDiagnose(); });
   on('exportbtn', exportDiagnostics);
+  on('btn-machine-profile', downloadMachineProfile);
+  on('btn-save-fru-local', saveFruLocal);
   on('btn-load-inv', loadInv);
   on('btn-can-i-run', runCanI);
   on('btn-tone-left', ()=>playTone('left'));

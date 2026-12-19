@@ -71,7 +71,12 @@
 
   <div class="box" id="fru" style="display:none">
     <h3>FRU / HMM</h3>
-    <div class="small">Official Lenovo HMM/PDF links are external. OpenHMM does not send telemetry.</div>
+    <div class="small">Official Lenovo HMM/PDF links are external. OpenHMM does not send telemetry. Local overrides: <code>~/.config/openhmm/fru_local.json</code>.</div>
+    <div class="row" style="margin:8px 0">
+      <button class="action" id="btn-machine-profile">Download my machine JSON</button>
+      <button class="action" id="btn-save-fru-local">Save local template</button>
+      <span class="small" id="fru-local-status"></span>
+    </div>
     <div id="fru-links" class="links" style="margin:8px 0"></div>
     <div id="fru-info"></div>
   </div>

@@ -131,6 +131,31 @@ def load_json(name, default):
         return default
 
 
+def _local_fru_file() -> Path:
+    base = os.environ.get("XDG_CONFIG_HOME")
+    root = Path(base) if base else Path.home() / ".config"
+    return root / "openhmm" / "fru_local.json"
+
+
+def load_fru_db() -> dict:
+    db = load_json("fru_db.json", {})
+    if not isinstance(db, dict):
+        db = {}
+    p = _local_fru_file()
+    try:
+        if p.is_file() and p.stat().st_size <= 2_000_000:
+            local = json.loads(p.read_text(encoding="utf-8"))
+            if isinstance(local, dict):
+                models = local.get("models") if isinstance(local.get("models"), dict) else local
+                if isinstance(models, dict):
+                    for k, v in models.items():
+                        if isinstance(k, str) and isinstance(v, dict):
+                            db[k] = v
+    except Exception:
+        pass
+    return db
+
+
 @app.get("/api/lang/<lang>")
 def api_lang(lang):
     lang = lang if lang in ("pl", "en") else "en"
@@ -213,7 +238,7 @@ def _generic_fru_entry(model: str) -> dict:
 
 @app.get("/api/fru/<path:model>")
 def api_fru(model):
-    db = load_json("fru_db.json", {})
+    db = load_fru_db()
     entry = db.get(model)
     if not entry:
         # Try case-insensitive / prefix match to a known family (e.g. T480s -> T480).
@@ -312,6 +337,78 @@ def api_security():
                 result[name] = {"name": name, "ok": False, "output": f"Bridge error: {e}"}
     # Keep stable key order
     return jsonify({name: result.get(name, {"name": name, "ok": False, "output": "Missing result"}) for name in names})
+
+
+@app.get("/api/my-machine-profile")
+def api_my_machine_profile():
+    m = sys_reader.get_thinkpad_model()
+    name = m.get("model") or m.get("product_code") or "Unknown"
+    code = m.get("product_code") or ""
+    q = (name + " " + code).strip().replace(" ", "+")
+    profile = {
+        "generated_by": "OpenHMM",
+        "model": name,
+        "product_code": code,
+        "vendor": m.get("vendor"),
+        "support_search": f"https://pcsupport.lenovo.com/us/en/search?query={q}&searchLocation=PSP_DOCS",
+        "parts_lookup": "https://pcsupport.lenovo.com/us/en/products",
+        "hmm_pdf": "",
+        "notes": "Fill hmm_pdf and FRU numbers from the official HMM for your exact MTM. Do not guess part numbers.",
+        "parts": {
+            "example_part": {
+                "fru": "N/A",
+                "desc_en": "Example part (replace with real HMM data)",
+                "desc_pl": "Przykładowa część (zamień na dane z HMM)",
+                "steps_en": ["Find exact MTM/HMM on Lenovo Support.", "Copy FRU number and steps from HMM."],
+                "steps": ["Znajdź dokładny MTM/HMM na Lenovo Support.", "Skopiuj numer FRU i kroki z HMM."]
+            }
+        }
+    }
+    return jsonify(profile)
+
+
+@app.post("/api/fru-local/save")
+def api_fru_local_save():
+    body = request.get_json(silent=True) or {}
+    model = (body.get("model") or "").strip()
+    if not model:
+        m = sys_reader.get_thinkpad_model()
+        model = (m.get("model") or m.get("product_code") or "").strip()
+    if not model:
+        return jsonify({"error": "model name required"}), 400
+    entry = body.get("entry") if isinstance(body.get("entry"), dict) else None
+    if entry is None:
+        # Build safe template from machine profile.
+        m = sys_reader.get_thinkpad_model()
+        name = m.get("model") or m.get("product_code") or "Unknown"
+        code = m.get("product_code") or ""
+        q = (name + " " + code).strip().replace(" ", "+")
+        entry = {
+            "support_search": f"https://pcsupport.lenovo.com/us/en/search?query={q}&searchLocation=PSP_DOCS",
+            "parts_lookup": "https://pcsupport.lenovo.com/us/en/products",
+            "hmm_pdf": "",
+            "parts": {},
+        }
+    p = _local_fru_file()
+    p.parent.mkdir(parents=True, exist_ok=True)
+    db = {}
+    if p.is_file() and p.stat().st_size <= 2_000_000:
+        try:
+            db = json.loads(p.read_text(encoding="utf-8"))
+            if not isinstance(db, dict):
+                db = {}
+        except Exception:
+            db = {}
+    db[model] = entry
+    fd = os.open(str(p), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        json.dump(db, f, ensure_ascii=False, indent=2)
+        f.write("\n")
+    try:
+        os.chmod(p, 0o600)
+    except Exception:
+        pass
+    return jsonify({"ok": True, "path": str(p), "model": model, "merged": True})
 
 
 @app.get("/api/profiles")
