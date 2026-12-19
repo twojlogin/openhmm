@@ -225,8 +225,17 @@ class TestAPI(unittest.TestCase):
         self.assertIn("fan", d["parts"])
 
     def test_fru_unknown_model(self):
-        d = self.get("/api/fru/NoSuchModelXYZ")
-        self.assertTrue("error" in d or "models" in d)
+        req = urllib.request.Request(self.BASE + "/api/fru/NoSuchModelXYZ")
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                d = json.loads(r.read().decode("utf-8"))
+                status = r.status
+        except urllib.error.HTTPError as e:
+            status = e.code
+            d = json.loads(e.read().decode("utf-8"))
+        self.assertEqual(status, 404)
+        self.assertTrue(d.get("fallback") is True or "error" in d)
+        self.assertIn("parts", d)
 
     def test_readme_pl(self):
         d = self.get("/api/readme/pl")

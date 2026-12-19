@@ -6,6 +6,7 @@ Use sys_reader.py as the stable facade.
 import os
 import glob
 import json
+import sys as _sys
 from pathlib import Path
 
 # ──────────────────────────────────────────────────────────────────────
@@ -119,6 +120,12 @@ THINKPAD_DMI_MAP = {
 # ──────────────────────────────────────────────────────────────────────
 
 def read_dmi_file(path: str) -> str:
+    # Allow tests/consumers to patch via sys_reader facade after module split.
+    for _modname in ("sys_reader", "core.sys_reader"):
+        _m = _sys.modules.get(_modname)
+        _fn = getattr(_m, "read_dmi_file", None) if _m else None
+        if _fn is not None and _fn is not read_dmi_file:
+            return _fn(path)
     try:
         with open(path, "r") as f:
             return f.read().strip()
@@ -333,6 +340,12 @@ def _run(argv: list, timeout: int = 8) -> str:
     """Run a command WITHOUT a shell (argv list, stdin closed).
     Returns stdout (empty on missing command / timeout / returncode != 0).
     No shell=True — an interface name or disk model cannot inject commands."""
+    # Allow tests/consumers to patch via sys_reader facade after module split.
+    for _modname in ("sys_reader", "core.sys_reader"):
+        _m = _sys.modules.get(_modname)
+        _fn = getattr(_m, "_run", None) if _m else None
+        if _fn is not None and _fn is not _run:
+            return _fn(argv, timeout=timeout)
     import subprocess
     try:
         r = subprocess.run([str(a) for a in argv], capture_output=True,
