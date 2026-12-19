@@ -25,14 +25,17 @@ OpenHMM is a free, local, read-only hardware dashboard for Lenovo ThinkPad lapto
 ## What you get
 
 - **Under the Hood**: DMI/model, BIOS, CPU, RAM, GPU (`/sys/class/drm` + `lspci` fallback), storage (`lsblk`), live temps, fan RPM, and per-battery wear/health reported separately from thermals/fan.
+- **Computer Diagnose (100% local)**: full local check (`CPU/RAM/disk/GPU/temp/fan/battery`) with verdicts and notes. Available as `./status --diagnose`, `GET /api/diagnose`, and in the dashboard ("Check my computer" + Export JSON).
 - **Can I Run It (100% local)**: compares detected hardware against local JSON profiles (`src/data/profiles.json`) for classic/retro and emulator scenarios. No external API calls. Select a profile and get a green/yellow/red verdict.
 - **Interactive Hardware Testers (local JS, no CDN)**:
   - Gamepad tester (`navigator.getGamepads()` + `requestAnimationFrame`)
   - Audio L/R/stereo test tones + mic meter (Web Audio API, no external audio files)
   - Keyboard/mouse/TrackPoint event tester
   - Display dead-pixel fullscreen color cycler
-- **Sandboxed Offline Retro Emulators**: local loader pages for DOS (`js-dos`), Arcade/Consoles (`Nostalgist.js` with local `resolveCoreJs`/`resolveCoreWasm`), and Flash (`Ruffle`). Clickable `roms/` list, controls/keybinding hints, and local setup script. Large WASM/core binaries are not bundled in git.
-- **FRU / Repair**: part numbers, localized EN/PL descriptions/steps, official Lenovo HMM/support links.
+- **Browser Detect tab**: optional browser-side check (WebGL/navigator/screen/WebGPU/battery). Useful as a quick view, but it can be masked by privacy settings; real Linux hardware data stays in Diagnose.
+- **Sandboxed Offline Retro Emulators**: local loader pages for DOS (`js-dos`), Arcade/Consoles (`Nostalgist.js` with local `resolveCoreJs`/`resolveCoreWasm`), and Flash (`Ruffle`). Collapsible engine cards, local `roms/` loader, and local setup script. Large WASM/core binaries are not bundled in git.
+- **FRU / Repair**: local FRU/HMM entries with official Lenovo links. Unknown models return an honest fallback (no fake FRU numbers) with MTM/Parts Lookup guidance.
+- **Local machine profile**: download your machine JSON template or save a local FRU override to `~/.config/openhmm/fru_local.json` (merged automatically, offline).
 - **Security Bridge**: read-only integration with `tools/security-rocket`. You can run checks in-app or generate a report manually with `./tools/run_security_report.sh` and load the JSON in the dashboard (no sudo/password prompt in the web UI).
 
 ## CLI
@@ -169,7 +172,9 @@ This is **not** the recommended default. Prefer localhost + tunnel/VPN.
 | `GET /api/diagnose` | Full local computer check (CPU/RAM/GPU/disk/temps/battery/fan, no external APIs) |
 | `GET /api/inventory` | Full hardware inventory |
 | `GET /api/inventory?show_serial=true` | Inventory including serials/UUIDs |
-| `GET /api/fru/{model}?lang=en|pl` | FRU/repair data with localized fields |
+| `GET /api/fru/{model}?lang=en|pl` | FRU/repair data with localized fields; unknown model returns `404` with honest fallback (no fake FRU numbers) |
+| `GET /api/my-machine-profile` | Export current machine template (MTM/model + support links) as JSON |
+| `POST /api/fru-local/save` | Save local FRU template/override to `~/.config/openhmm/fru_local.json` |
 | `GET /api/lang/{lang}` | UI strings (`en` or `pl`) |
 | `GET /api/readme/{lang}` | README content (`en` or `pl`) |
 | `GET /api/security` | Read-only security-rocket bridge output |
