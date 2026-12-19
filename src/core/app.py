@@ -72,13 +72,12 @@ def require_token():
         provided = auth[7:].strip() or provided
     provided = request.headers.get("X-OpenHMM-Token") or request.args.get("token") or provided
     if _token_ok(provided):
-        # Convenience: /?token=... sets cookie and redirects to clean URL.
+        # Convenience: /?token=... sets cookie and redirects to clean local URL.
         if request.args.get("token") and hmac.compare_digest(request.args.get("token", ""), OPENHMM_TOKEN):
-            args = request.args.to_dict(flat=True)
-            args.pop("token", None)
-            clean = request.path
-            if args:
-                clean = clean + "?" + urlencode(args)
+            clean = request.path or "/"
+            # Prevent open redirect: keep only local absolute paths.
+            if not clean.startswith("/") or clean.startswith("//") or "\\" in clean:
+                clean = "/"
             resp = make_response(redirect(clean, code=302))
             secure = request.is_secure
             resp.set_cookie(OPENHMM_TOKEN_COOKIE, OPENHMM_TOKEN, httponly=True,
