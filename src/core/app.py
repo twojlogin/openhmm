@@ -7,7 +7,7 @@ import re
 from pathlib import Path
 from urllib.parse import urlencode
 
-from flask import Flask, jsonify, make_response, redirect, render_template, request, send_from_directory
+from flask import Flask, jsonify, make_response, redirect, render_template, request, send_file, send_from_directory
 
 try:
     import sys_reader
@@ -512,24 +512,38 @@ def api_roms():
 
 @app.get("/roms/<path:filename>")
 def serve_rom(filename):
-    # send_from_directory prevents path traversal; we also enforce extension allowlist.
+    # Enforce extension allowlist and serve an already-opened fd to reduce TOCTOU.
     safe = Path(filename).name
     if Path(safe).suffix.lower() not in ALLOWED_ROM_EXT:
         return jsonify({"error": "file type not allowed"}), 400
-    full = (ROMS_DIR / safe)
-    if not full.exists() or not full.is_file():
-        return jsonify({"error": "not found"}), 404
-    # Do not serve symlinks or files resolving outside ROMS_DIR.
-    if full.is_symlink():
-        return jsonify({"error": "not found"}), 404
+    full = ROMS_DIR / safe
+    flags = os.O_RDONLY | getattr(os, "O_CLOEXEC", 0)
+    nofollow = getattr(os, "O_NOFOLLOW", 0)
+    if not nofollow:
+        return jsonify({"error": "unsupported platform"}), 500
     try:
-        rp = full.resolve()
-        rd = ROMS_DIR.resolve()
-        if not rp.is_relative_to(rd):
-            return jsonify({"error": "not found"}), 404
+        fd = os.open(str(full), flags | nofollow)
     except Exception:
         return jsonify({"error": "not found"}), 404
-    return send_from_directory(str(ROMS_DIR), safe, as_attachment=False)
+    try:
+        st = os.fstat(fd)
+        import stat as _stat
+        if not _stat.S_ISREG(st.st_mode):
+            raise ValueError("not regular file")
+        # Verify the opened fd resolves inside ROMS_DIR (Linux /proc).
+        fd_path = Path(f"/proc/self/fd/{fd}")
+        real = fd_path.resolve(strict=True)
+        roms_real = ROMS_DIR.resolve()
+        if not real.is_relative_to(roms_real):
+            raise ValueError("outside roms dir")
+        f = os.fdopen(fd, "rb")
+    except Exception:
+        try:
+            os.close(fd)
+        except Exception:
+            pass
+        return jsonify({"error": "not found"}), 404
+    return send_file(f, conditional=True, download_name=safe, etag=False, max_age=0)
 
 
 @app.get("/favicon.ico")

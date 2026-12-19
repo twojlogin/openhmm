@@ -203,5 +203,74 @@ class TestDashboardTokenAuth(unittest.TestCase):
                 proc.kill()
 
 
+class TestTokenStoreFailClosed(unittest.TestCase):
+    def test_explicit_token_file_missing_fails_closed(self):
+        import token_store
+        old = os.environ.get("OPENHMM_TOKEN_FILE")
+        old_tok = os.environ.get("OPENHMM_TOKEN")
+        try:
+            os.environ.pop("OPENHMM_TOKEN", None)
+            os.environ["OPENHMM_TOKEN_FILE"] = "/tmp/definitely-missing-openhmm-token-xyz"
+            with self.assertRaises(ValueError):
+                token_store.resolve_openhmm_token()
+        finally:
+            if old is None:
+                os.environ.pop("OPENHMM_TOKEN_FILE", None)
+            else:
+                os.environ["OPENHMM_TOKEN_FILE"] = old
+            if old_tok is None:
+                os.environ.pop("OPENHMM_TOKEN", None)
+            else:
+                os.environ["OPENHMM_TOKEN"] = old_tok
+
+    def test_explicit_token_file_empty_fails_closed(self):
+        import token_store
+        old = os.environ.get("OPENHMM_TOKEN_FILE")
+        old_tok = os.environ.get("OPENHMM_TOKEN")
+        try:
+            with tempfile.NamedTemporaryFile("w", delete=False) as f:
+                f.write("\n")
+                p = f.name
+            os.environ.pop("OPENHMM_TOKEN", None)
+            os.environ["OPENHMM_TOKEN_FILE"] = p
+            with self.assertRaises(ValueError):
+                token_store.resolve_openhmm_token()
+        finally:
+            try:
+                os.unlink(p)
+            except Exception:
+                pass
+            if old is None:
+                os.environ.pop("OPENHMM_TOKEN_FILE", None)
+            else:
+                os.environ["OPENHMM_TOKEN_FILE"] = old
+            if old_tok is None:
+                os.environ.pop("OPENHMM_TOKEN", None)
+            else:
+                os.environ["OPENHMM_TOKEN"] = old_tok
+
+
+class TestSameOriginMutations(unittest.TestCase):
+    def test_post_bad_origin_rejected(self):
+        import app as appmod
+        client = appmod.app.test_client()
+        r = client.post("/api/can-i-run", json={"profile_id": "nope"}, headers={"Origin": "https://evil.example"})
+        self.assertEqual(r.status_code, 403)
+
+    def test_post_bad_sec_fetch_site_rejected(self):
+        import app as appmod
+        client = appmod.app.test_client()
+        r = client.post("/api/can-i-run", json={"profile_id": "nope"}, headers={"Sec-Fetch-Site": "cross-site"})
+        self.assertEqual(r.status_code, 403)
+
+    def test_post_same_origin_allowed_to_reach_handler(self):
+        import app as appmod
+        client = appmod.app.test_client()
+        r = client.post("/api/can-i-run", json={"profile_id": "nope"}, headers={"Origin": "http://localhost"})
+        # Should pass origin check (may be 401 if token is configured in this env, or 404 from handler).
+        self.assertNotEqual(r.status_code, 403)
+        self.assertIn(r.status_code, (401, 404))
+
+
 if __name__ == "__main__":
     unittest.main()
