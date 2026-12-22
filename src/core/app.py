@@ -85,8 +85,26 @@ def _same_origin_request() -> bool:
     return True
 
 
+def _is_local_host_header(host_header: str) -> bool:
+    # Accept localhost/loopback Host headers (with optional port).
+    h = (host_header or "").strip().lower()
+    if not h:
+        return False
+    if h.startswith("["):
+        # [::1]:8080
+        m = re.match(r"^\[([^\]]+)\](?::\d+)?$", h)
+        host = m.group(1) if m else ""
+    else:
+        # hostname[:port] (IPv6 without brackets is uncommon in Host)
+        host = h.rsplit(":", 1)[0] if ":" in h else h
+    return host in ("localhost", "127.0.0.1", "::1")
+
+
 @app.before_request
 def require_token():
+    # DNS-rebinding hardening for default local mode: reject non-local Host headers.
+    if os.environ.get("OPENHMM_ALLOW_REMOTE") != "1" and not _is_local_host_header(request.host):
+        return jsonify({"error": "invalid host header"}), 421
     # CSRF/DNS-rebinding hardening for browser-initiated mutating requests.
     if request.method in ("POST", "PUT", "PATCH", "DELETE") and not _same_origin_request():
         return jsonify({"error": "forbidden cross-site request"}), 403

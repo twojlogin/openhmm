@@ -250,6 +250,30 @@ class TestTokenStoreFailClosed(unittest.TestCase):
                 os.environ["OPENHMM_TOKEN"] = old_tok
 
 
+class TestHostHeaderHardening(unittest.TestCase):
+    def test_non_local_host_rejected_in_default_mode(self):
+        import app as appmod
+        old = os.environ.pop("OPENHMM_ALLOW_REMOTE", None)
+        try:
+            client = appmod.app.test_client()
+            r = client.get("/api/lang/en", headers={"Host": "evil.example"})
+            self.assertEqual(r.status_code, 421)
+        finally:
+            if old is not None:
+                os.environ["OPENHMM_ALLOW_REMOTE"] = old
+
+    def test_localhost_host_allowed(self):
+        import app as appmod
+        old = os.environ.pop("OPENHMM_ALLOW_REMOTE", None)
+        try:
+            client = appmod.app.test_client()
+            r = client.get("/api/lang/en", headers={"Host": "127.0.0.1:8080"})
+            self.assertNotEqual(r.status_code, 421)
+        finally:
+            if old is not None:
+                os.environ["OPENHMM_ALLOW_REMOTE"] = old
+
+
 class TestSameOriginMutations(unittest.TestCase):
     def test_post_bad_origin_rejected(self):
         import app as appmod
