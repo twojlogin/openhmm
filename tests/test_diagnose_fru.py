@@ -114,5 +114,28 @@ class TestMyMachineProfile(unittest.TestCase):
             self.assertNotEqual(j2.get("status"), "unknown_model")
 
 
+
+
+def test_find_fru_entry_exact_and_case_insensitive():
+    from core import fru_store
+    db = {"ThinkPad T480": {"parts": {"battery": {"fru": "01AV427"}}}}
+    assert fru_store.find_fru_entry(db, "ThinkPad T480")["parts"]["battery"]["fru"] == "01AV427"
+    assert fru_store.find_fru_entry(db, "thinkpad t480")["parts"]["battery"]["fru"] == "01AV427"
+
+
+def test_find_fru_entry_mtm_machine_match():
+    from core import fru_store
+    db = {"20L6": {"parts": {"battery": {"fru": "SB10K97586"}}}}
+    mi = {"product_code": "20L6", "model": "ThinkPad T480", "product_version": "ThinkPad T480"}
+    assert fru_store.find_fru_entry(db, "ThinkPad T480", machine_info=mi)["parts"]["battery"]["fru"] == "SB10K97586"
+
+
+def test_find_fru_entry_prefix_and_unknown():
+    from core import fru_store
+    db = {"T480": {"parts": {"fan": {"fru": "01YR202"}}}}
+    assert fru_store.find_fru_entry(db, "T480s", machine_info={})["parts"]["fan"]["fru"] == "01YR202"
+    assert fru_store.find_fru_entry(db, "Totally Unknown XYZ", machine_info={}) is None
+
+
 if __name__ == "__main__":
     unittest.main()

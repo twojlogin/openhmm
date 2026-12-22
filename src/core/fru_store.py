@@ -70,6 +70,40 @@ def load_fru_db() -> dict:
         pass
     return db
 
+def find_fru_entry(db: dict, model: str, machine_info: dict | None = None) -> dict | None:
+    """Find best FRU entry for model/MTM. Returns entry dict or None."""
+    if not isinstance(db, dict):
+        return None
+    entry = db.get(model)
+    if isinstance(entry, dict):
+        return entry
+
+    mlow = (model or "").lower().strip()
+    for k, v in db.items():
+        if isinstance(k, str) and k.lower() == mlow and isinstance(v, dict):
+            return v
+
+    # If request refers to this machine (by model name or MTM), try alternate local keys.
+    mi = machine_info or {}
+    machine_ids = {
+        (mi.get("product_code") or "").lower().strip(),
+        (mi.get("model") or "").lower().strip(),
+        (mi.get("product_version") or "").lower().strip(),
+    }
+    machine_ids.discard("")
+    if mlow and mlow in machine_ids:
+        for k, v in db.items():
+            if isinstance(k, str) and k.lower().strip() in machine_ids and isinstance(v, dict):
+                return v
+
+    # Prefer longer keys to avoid short accidental matches.
+    for k in sorted((k for k in db.keys() if isinstance(k, str)), key=len, reverse=True):
+        kl = k.lower()
+        v = db.get(k)
+        if isinstance(v, dict) and (mlow.startswith(kl) or kl.startswith(mlow)):
+            return v
+    return None
+
 
 def localize_fru_entry(entry: dict, lang: str) -> dict:
     lang = lang if lang in ("pl", "en") else "en"

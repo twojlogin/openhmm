@@ -154,47 +154,20 @@ def api_diagnose():
 @app.get("/api/fru/<path:model>")
 def api_fru(model):
     db = fru_store.load_fru_db()
-    entry = db.get(model)
+    machine_info = sys_reader.get_thinkpad_model()
+    entry = fru_store.find_fru_entry(db, model, machine_info=machine_info)
     if not entry:
-        # Try case-insensitive / prefix match to a known family (e.g. T480s -> T480).
-        mlow = (model or "").lower().strip()
-        for k, v in db.items():
-            if k.lower() == mlow:
-                entry = v
-                break
-        if not entry:
-            # If request refers to this machine (by model name or MTM), try alternate local keys.
-            try:
-                mi = sys_reader.get_thinkpad_model()
-                machine_ids = {(mi.get("product_code") or "").lower().strip(),
-                               (mi.get("model") or "").lower().strip(),
-                               (mi.get("product_version") or "").lower().strip()}
-                machine_ids.discard("")
-            except Exception:
-                machine_ids = set()
-            if mlow in machine_ids:
-                for k, v in db.items():
-                    if k.lower().strip() in machine_ids:
-                        entry = v
-                        break
-        if not entry:
-            # Prefer longer keys to avoid short accidental matches.
-            for k in sorted(db.keys(), key=len, reverse=True):
-                kl = k.lower()
-                if mlow.startswith(kl) or kl.startswith(mlow):
-                    entry = v = db[k]
-                    break
-        if not entry:
-            # Unknown model: return honest fallback (no fake FRU numbers) with clear status.
-            lang = request.args.get("lang", "en")
-            localized = fru_store.localize_fru_entry(fru_store.generic_fru_entry(model), lang)
-            # Backward-compatible fields for older clients/scripts.
-            localized["error"] = "model not in db"
-            localized["models"] = list(db.keys())
-            localized["status"] = "unknown_model"
-            localized["fallback"] = True
-            localized["note"] = localized.get("note_pl" if (lang if lang in ("pl", "en") else "en") == "pl" else "note_en", "")
-            return jsonify(localized), 404
+        # Unknown model: return honest fallback (no fake FRU numbers) with clear status.
+        lang = request.args.get("lang", "en")
+        localized = fru_store.localize_fru_entry(fru_store.generic_fru_entry(model), lang)
+        # Backward-compatible fields for older clients/scripts.
+        localized["error"] = "model not in db"
+        localized["models"] = list(db.keys())
+        localized["status"] = "unknown_model"
+        localized["fallback"] = True
+        lang_norm = lang if lang in ("pl", "en") else "en"
+        localized["note"] = localized.get("note_pl" if lang_norm == "pl" else "note_en", "")
+        return jsonify(localized), 404
     lang = request.args.get("lang", "en")
     return jsonify(fru_store.localize_fru_entry(entry, lang))
 
