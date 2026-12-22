@@ -5,9 +5,8 @@ import logging
 import os
 import re
 from pathlib import Path
-from urllib.parse import urlencode
 
-from flask import Flask, jsonify, make_response, redirect, render_template, request, send_file, send_from_directory
+from flask import Flask, jsonify, make_response, redirect, render_template, request, send_file
 
 try:
     import sys_reader
@@ -176,6 +175,15 @@ def _local_fru_file() -> Path:
     return root / "openhmm" / "fru_local.json"
 
 
+def _support_search_url(*parts: str) -> str:
+    q = " ".join(p.strip() for p in parts if p and p.strip()).strip().replace(" ", "+")
+    return f"https://pcsupport.lenovo.com/us/en/search?query={q}&searchLocation=PSP_DOCS"
+
+
+def _parts_lookup_url() -> str:
+    return "https://pcsupport.lenovo.com/us/en/products"
+
+
 def load_fru_db() -> dict:
     db = load_json("fru_db.json", {})
     if not isinstance(db, dict):
@@ -224,12 +232,31 @@ def api_diagnose():
     return jsonify(sys_reader.diagnose(d))
 
 
+def _localize_fru_entry(entry: dict, lang: str) -> dict:
+    lang = lang if lang in ("pl", "en") else "en"
+    localized = json.loads(json.dumps(entry))
+    for part in localized.get("parts", {}).values():
+        if not isinstance(part, dict):
+            continue
+        if lang == "en":
+            if part.get("desc_en"):
+                part["desc"] = part["desc_en"]
+            if part.get("steps_en"):
+                part["steps_localized"] = part["steps_en"]
+        else:
+            if part.get("desc_pl"):
+                part["desc"] = part["desc_pl"]
+            if part.get("steps"):
+                part["steps_localized"] = part["steps"]
+    return localized
+
+
 def _generic_fru_entry(model: str) -> dict:
     m = (model or "Lenovo").strip()
     is_thinkpad = "thinkpad" in m.lower()
     brand = "ThinkPad" if is_thinkpad else "Lenovo"
-    support = f"https://pcsupport.lenovo.com/us/en/search?query={m.replace(' ', '+')}&searchLocation=PSP_DOCS"
-    parts_lookup = "https://pcsupport.lenovo.com/us/en/products"
+    support = _support_search_url(m)
+    parts_lookup = _parts_lookup_url()
     return {
         "fallback": True,
         "status": "fallback",
@@ -310,43 +337,17 @@ def api_fru(model):
                     break
         if not entry:
             # Unknown model: return honest fallback (no fake FRU numbers) with clear status.
-            entry = _generic_fru_entry(model)
             lang = request.args.get("lang", "en")
-            lang = lang if lang in ("pl", "en") else "en"
-            localized = json.loads(json.dumps(entry))
+            localized = _localize_fru_entry(_generic_fru_entry(model), lang)
             # Backward-compatible fields for older clients/scripts.
             localized["error"] = "model not in db"
             localized["models"] = list(db.keys())
             localized["status"] = "unknown_model"
             localized["fallback"] = True
-            localized["note"] = localized.get("note_pl" if lang == "pl" else "note_en", "")
-            for part in localized.get("parts", {}).values():
-                if lang == "en":
-                    if part.get("desc_en"):
-                        part["desc"] = part["desc_en"]
-                    if part.get("steps_en"):
-                        part["steps_localized"] = part["steps_en"]
-                else:
-                    if part.get("desc_pl"):
-                        part["desc"] = part["desc_pl"]
-                    if part.get("steps"):
-                        part["steps_localized"] = part["steps"]
+            localized["note"] = localized.get("note_pl" if (lang if lang in ("pl", "en") else "en") == "pl" else "note_en", "")
             return jsonify(localized), 404
     lang = request.args.get("lang", "en")
-    lang = lang if lang in ("pl", "en") else "en"
-    localized = json.loads(json.dumps(entry))
-    for part in localized.get("parts", {}).values():
-        if lang == "en":
-            if part.get("desc_en"):
-                part["desc"] = part["desc_en"]
-            if part.get("steps_en"):
-                part["steps_localized"] = part["steps_en"]
-        else:
-            if part.get("desc_pl"):
-                part["desc"] = part["desc_pl"]
-            if part.get("steps"):
-                part["steps_localized"] = part["steps"]
-    return jsonify(localized)
+    return jsonify(_localize_fru_entry(entry, lang))
 
 
 @app.get("/api/readme/<lang>")
@@ -423,14 +424,13 @@ def api_my_machine_profile():
     m = sys_reader.get_thinkpad_model()
     name = m.get("model") or m.get("product_code") or "Unknown"
     code = m.get("product_code") or ""
-    q = (name + " " + code).strip().replace(" ", "+")
     profile = {
         "generated_by": "OpenHMM",
         "model": name,
         "product_code": code,
         "vendor": m.get("vendor"),
-        "support_search": f"https://pcsupport.lenovo.com/us/en/search?query={q}&searchLocation=PSP_DOCS",
-        "parts_lookup": "https://pcsupport.lenovo.com/us/en/products",
+        "support_search": _support_search_url(name, code),
+        "parts_lookup": _parts_lookup_url(),
         "hmm_pdf": "",
         "notes": "Fill hmm_pdf and FRU numbers from the official HMM for your exact MTM. Do not guess part numbers.",
         "parts": {
@@ -465,10 +465,9 @@ def api_fru_local_save():
         m = sys_reader.get_thinkpad_model()
         name = m.get("model") or m.get("product_code") or "Unknown"
         code = m.get("product_code") or ""
-        q = (name + " " + code).strip().replace(" ", "+")
         entry = {
-            "support_search": f"https://pcsupport.lenovo.com/us/en/search?query={q}&searchLocation=PSP_DOCS",
-            "parts_lookup": "https://pcsupport.lenovo.com/us/en/products",
+            "support_search": _support_search_url(name, code),
+            "parts_lookup": _parts_lookup_url(),
             "hmm_pdf": "",
             "parts": {},
         }
