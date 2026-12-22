@@ -32,6 +32,11 @@ try:
 except ImportError:
     from src.core import fru_store
 
+try:
+    import security_scan
+except ImportError:
+    from src.core import security_scan
+
 BASE = Path(__file__).resolve().parent
 ROOT_DIR = BASE.parent.parent
 ROMS_DIR = ROOT_DIR / "roms"
@@ -194,51 +199,14 @@ def api_inventory():
     return jsonify(sys_reader.get_inventory(redact=not show_serial))
 
 
-_SECURITY_LOCK = __import__("threading").Lock()
-_SECURITY_LAST_TS = 0.0
-_SECURITY_LAST_RESULT = None
-_SECURITY_RUNNING = False
-
-
 @app.get("/api/security")
 def api_security():
-    global _SECURITY_LAST_TS, _SECURITY_LAST_RESULT, _SECURITY_RUNNING
     try:
         import sec_bridge
     except ImportError:
         from src.core import sec_bridge
-    import concurrent.futures
-    import time
-
-    now = time.time()
-    with _SECURITY_LOCK:
-        if _SECURITY_LAST_RESULT is not None and (now - _SECURITY_LAST_TS) < 30:
-            return jsonify(_SECURITY_LAST_RESULT)
-        if _SECURITY_RUNNING:
-            return jsonify({"error": "security scan already running", "retry_after_seconds": 5}), 429
-        _SECURITY_RUNNING = True
-
-    try:
-        # Read-only checks; run in parallel with short timeout so dashboard doesn't hang.
-        names = list(sec_bridge.READONLY_SCRIPTS)
-        with concurrent.futures.ThreadPoolExecutor(max_workers=len(names)) as ex:
-            futs = {ex.submit(sec_bridge.run_check, name, 20): name for name in names}
-            result = {}
-            for fut in concurrent.futures.as_completed(futs):
-                name = futs[fut]
-                try:
-                    result[name] = fut.result()
-                except Exception as e:
-                    result[name] = {"name": name, "ok": False, "output": f"Bridge error: {e}"}
-        # Keep stable key order
-        out = {name: result.get(name, {"name": name, "ok": False, "output": "Missing result"}) for name in names}
-        with _SECURITY_LOCK:
-            _SECURITY_LAST_RESULT = out
-            _SECURITY_LAST_TS = time.time()
-        return jsonify(out)
-    finally:
-        with _SECURITY_LOCK:
-            _SECURITY_RUNNING = False
+    payload, status = security_scan.get_security_report(sec_bridge)
+    return jsonify(payload), status
 
 
 @app.get("/api/my-machine-profile")
