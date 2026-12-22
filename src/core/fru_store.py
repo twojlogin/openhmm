@@ -52,23 +52,38 @@ def write_json_private(path: Path, data: object) -> None:
         pass
 
 
+def load_local_fru_db() -> dict:
+    p = local_fru_file()
+    if p.is_file() and p.stat().st_size <= 2_000_000:
+        try:
+            db = json.loads(p.read_text(encoding="utf-8"))
+            if isinstance(db, dict):
+                models = db.get("models") if isinstance(db.get("models"), dict) else db
+                return models if isinstance(models, dict) else {}
+        except Exception:
+            return {}
+    return {}
+
+
 def load_fru_db() -> dict:
     db = load_json("fru_db.json", {})
     if not isinstance(db, dict):
         db = {}
-    p = local_fru_file()
-    try:
-        if p.is_file() and p.stat().st_size <= 2_000_000:
-            local = json.loads(p.read_text(encoding="utf-8"))
-            if isinstance(local, dict):
-                models = local.get("models") if isinstance(local.get("models"), dict) else local
-                if isinstance(models, dict):
-                    for k, v in models.items():
-                        if isinstance(k, str) and isinstance(v, dict):
-                            db[k] = v
-    except Exception:
-        pass
+    local = load_local_fru_db()
+    for k, v in local.items():
+        if isinstance(k, str) and isinstance(v, dict):
+            db[k] = v
     return db
+
+
+def save_local_fru_entry(model: str, entry: dict, *, force: bool = False) -> dict:
+    p = local_fru_file()
+    db = load_local_fru_db()
+    if model in db and not force:
+        return {"ok": False, "exists": True, "path": str(p), "model": model, "error": "entry already exists (use force=true to overwrite)"}
+    db[model] = entry
+    write_json_private(p, db)
+    return {"ok": True, "path": str(p), "model": model, "merged": True}
 
 def find_fru_entry(db: dict, model: str, machine_info: dict | None = None) -> dict | None:
     """Find best FRU entry for model/MTM. Returns entry dict or None."""
@@ -103,6 +118,7 @@ def find_fru_entry(db: dict, model: str, machine_info: dict | None = None) -> di
         if isinstance(v, dict) and (mlow.startswith(kl) or kl.startswith(mlow)):
             return v
     return None
+
 
 
 def localize_fru_entry(entry: dict, lang: str) -> dict:

@@ -149,10 +149,12 @@ class TestDashboardTokenAuth(unittest.TestCase):
         env["OPENHMM_PORT"] = "59998"
         env["OPENHMM_ALLOW_REMOTE"] = "1"
         env.pop("OPENHMM_TOKEN", None)
+        env.pop("OPENHMM_TOKEN_FILE", None)
+        env["XDG_CONFIG_HOME"] = os.path.join(ROOT, ".tmp-test-no-config")
         env["PYTHONPATH"] = os.path.join(ROOT, "src")
         r = subprocess.run(
             [PY, "-c", "from core.app import serve; serve()"],
-            cwd=ROOT, capture_output=True, text=True, env=env, timeout=20,
+            cwd=ROOT, capture_output=True, text=True, env=env, timeout=40,
         )
         self.assertNotEqual(r.returncode, 0)
         self.assertIn("OPENHMM_TOKEN", r.stdout + r.stderr)

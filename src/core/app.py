@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
 import hmac
-import json
 import logging
 import os
 from pathlib import Path
@@ -261,21 +260,9 @@ def api_fru_local_save():
             "hmm_pdf": "",
             "parts": {},
         }
-    p = fru_store.local_fru_file()
-    db = {}
-    if p.is_file() and p.stat().st_size <= 2_000_000:
-        try:
-            db = json.loads(p.read_text(encoding="utf-8"))
-            if not isinstance(db, dict):
-                db = {}
-        except Exception:
-            db = {}
-    # Do not overwrite an existing local entry unless explicitly requested.
-    if model in db and not body.get("force"):
-        return jsonify({"ok": False, "exists": True, "path": str(p), "model": model, "error": "entry already exists (use force=true to overwrite)"}), 409
-    db[model] = entry
-    fru_store.write_json_private(p, db)
-    return jsonify({"ok": True, "path": str(p), "model": model, "merged": True})
+    result = fru_store.save_local_fru_entry(model, entry, force=bool(body.get("force")))
+    status = 409 if (not result.get("ok") and result.get("exists")) else 200
+    return jsonify(result), status
 
 
 @app.get("/api/profiles")
