@@ -180,6 +180,25 @@ def _support_search_url(*parts: str) -> str:
     return f"https://pcsupport.lenovo.com/us/en/search?query={q}&searchLocation=PSP_DOCS"
 
 
+def _write_json_private(path: Path, data: object) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd = os.open(str(path), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, indent=2)
+            f.write("\n")
+    except Exception:
+        try:
+            os.close(fd)
+        except Exception:
+            pass
+        raise
+    try:
+        os.chmod(path, 0o600)
+    except Exception:
+        pass
+
+
 def _parts_lookup_url() -> str:
     return "https://pcsupport.lenovo.com/us/en/products"
 
@@ -472,7 +491,6 @@ def api_fru_local_save():
             "parts": {},
         }
     p = _local_fru_file()
-    p.parent.mkdir(parents=True, exist_ok=True)
     db = {}
     if p.is_file() and p.stat().st_size <= 2_000_000:
         try:
@@ -485,14 +503,7 @@ def api_fru_local_save():
     if model in db and not body.get("force"):
         return jsonify({"ok": False, "exists": True, "path": str(p), "model": model, "error": "entry already exists (use force=true to overwrite)"}), 409
     db[model] = entry
-    fd = os.open(str(p), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "w", encoding="utf-8") as f:
-        json.dump(db, f, ensure_ascii=False, indent=2)
-        f.write("\n")
-    try:
-        os.chmod(p, 0o600)
-    except Exception:
-        pass
+    _write_json_private(p, db)
     return jsonify({"ok": True, "path": str(p), "model": model, "merged": True})
 
 

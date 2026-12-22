@@ -31,8 +31,8 @@ class TestDMI(unittest.TestCase):
 
     def test_dmi_map_no_duplicate_keys(self):
         # regresja: duplikat 20AN nadpisywał T440p jako X240s
-        vals = list(sr.THINKPAD_DMI_MAP.values())
         self.assertEqual(sr.THINKPAD_DMI_MAP["20AN"], "ThinkPad T440p")
+        self.assertEqual(len(sr.THINKPAD_DMI_MAP), len(set(sr.THINKPAD_DMI_MAP.keys())))
 
     def test_dmi_map_not_empty(self):
         self.assertGreater(len(sr.THINKPAD_DMI_MAP), 50)

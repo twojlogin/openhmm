@@ -3,11 +3,9 @@
 sys_collect.py — hardware collection (DMI, sensors, inventory). Internal module.
 Use sys_reader.py as the stable facade.
 """
-import os
 import glob
-import json
+import os
 import sys as _sys
-from pathlib import Path
 
 # ──────────────────────────────────────────────────────────────────────
 # DMI product_name → Marketing model mapping

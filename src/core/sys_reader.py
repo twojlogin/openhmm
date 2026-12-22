@@ -16,4 +16,4 @@ except ImportError:
 
 if __name__ == "__main__":
     import json
-    print(json.dumps(get_all(), indent=2, ensure_ascii=False))
+    print(json.dumps(get_all(), indent=2, ensure_ascii=False))  # noqa: F405

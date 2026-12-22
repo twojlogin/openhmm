@@ -155,7 +155,7 @@ def main():
     if a.full:
         inv = sys_reader.get_inventory()
         d["inventory"] = inv
-        print(f"\n-- INVENTORY --")
+        print("\n-- INVENTORY --")
         print(f"DMI: {inv['dmi']['sys_vendor']} {inv['dmi']['product_name']} | board: {inv['dmi']['board_name']} | BIOS: {inv['dmi']['bios_version']}")
         print("GPU:")
         for g in inv["pci"]["gpu"]:

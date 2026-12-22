@@ -26,7 +26,12 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-          pip install pytest
+          pip install pytest ruff
+
+      - name: Lint (ruff, bug-level)
+        env:
+          PYTHONPATH: src
+        run: ruff check src tests --select=F
 
       # Hardware-dependent tests: pass only on real ThinkPad hardware.
       # Skipped on CI runners; the rest of the suite should be stable.

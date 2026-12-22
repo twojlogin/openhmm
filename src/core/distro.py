@@ -3,7 +3,6 @@
 distro.py — distribution detection and per-distro command hints.
 Pure stdlib. OpenHMM works everywhere, but commands differ by distro.
 """
-import os
 
 PKG_MANAGERS = {
     "apt": {"check": "apt", "install": "sudo apt install -y",
