@@ -3,7 +3,6 @@ import hmac
 import json
 import logging
 import os
-import re
 from pathlib import Path
 
 from flask import Flask, jsonify, make_response, redirect, render_template, request, send_file
@@ -23,6 +22,11 @@ try:
 except ImportError:
     from src.core import token_store
 
+try:
+    import web_security
+except ImportError:
+    from src.core import web_security
+
 BASE = Path(__file__).resolve().parent
 DATA_DIR = BASE.parent / "data"
 ROOT_DIR = BASE.parent.parent
@@ -33,70 +37,23 @@ app = Flask(__name__, template_folder=str(BASE / "templates"), static_folder=str
 app.config["JSON_AS_ASCII"] = False
 app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 0
 
-OPENHMM_TOKEN_COOKIE = "openhmm_token"
+OPENHMM_TOKEN_COOKIE = web_security.TOKEN_COOKIE
 
 OPENHMM_TOKEN, OPENHMM_TOKEN_SOURCE = token_store.resolve_openhmm_token()
 
-
-class _RedactTokenFilter(logging.Filter):
-    def filter(self, record):
-        try:
-            msg = record.getMessage()
-            if "token=" in msg.lower():
-                record.msg = re.sub(r"([?&]token=)[^&\s]+", r"\1[REDACTED]", msg)
-                record.args = ()
-        except Exception:
-            pass
-        return True
-
-
-logging.getLogger("werkzeug").addFilter(_RedactTokenFilter())
+logging.getLogger("werkzeug").addFilter(web_security.RedactTokenFilter())
 
 
 def _token_ok(provided: str | None) -> bool:
-    if not OPENHMM_TOKEN:
-        return True
-    if not provided:
-        return False
-    return hmac.compare_digest(provided, OPENHMM_TOKEN)
+    return web_security.token_ok(provided, OPENHMM_TOKEN)
 
 
 def _same_origin_request() -> bool:
-    # Browser CSRF hardening: prefer Sec-Fetch-Site, then Origin.
-    sfs = (request.headers.get("Sec-Fetch-Site") or "").lower().strip()
-    if sfs:
-        return sfs in ("same-origin", "same-site", "none")
-    origin = (request.headers.get("Origin") or "").strip()
-    if origin:
-        try:
-            from urllib.parse import urlsplit
-            o = urlsplit(origin)
-            req_host = (request.host or "").lower()
-            origin_host = (o.hostname or "").lower()
-            if o.port:
-                origin_host = f"{origin_host}:{o.port}"
-            # If Origin omits explicit port, compare hostnames only.
-            if origin_host != req_host and (o.port or origin_host != req_host.split(":", 1)[0]):
-                return False
-            return o.scheme in ("http", "https")
-        except Exception:
-            return False
-    return True
+    return web_security.same_origin_request(request.headers, request.host)
 
 
 def _is_local_host_header(host_header: str) -> bool:
-    # Accept localhost/loopback Host headers (with optional port).
-    h = (host_header or "").strip().lower()
-    if not h:
-        return False
-    if h.startswith("["):
-        # [::1]:8080
-        m = re.match(r"^\[([^\]]+)\](?::\d+)?$", h)
-        host = m.group(1) if m else ""
-    else:
-        # hostname[:port] (IPv6 without brackets is uncommon in Host)
-        host = h.rsplit(":", 1)[0] if ":" in h else h
-    return host in ("localhost", "127.0.0.1", "::1")
+    return web_security.is_local_host_header(host_header)
 
 
 @app.before_request
