@@ -27,8 +27,12 @@ try:
 except ImportError:
     from src.core import web_security
 
+try:
+    import fru_store
+except ImportError:
+    from src.core import fru_store
+
 BASE = Path(__file__).resolve().parent
-DATA_DIR = BASE.parent / "data"
 ROOT_DIR = BASE.parent.parent
 ROMS_DIR = ROOT_DIR / "roms"
 ALLOWED_ROM_EXT = {".zip", ".7z", ".nes", ".sfc", ".smc", ".gb", ".gbc", ".gba", ".bin", ".iso", ".cue", ".chd", ".a26", ".swf", ".dosz", ".jsdos"}
@@ -118,71 +122,10 @@ def add_security_headers(resp):
     return resp
 
 
-def load_json(name, default):
-    p = DATA_DIR / name
-    try:
-        return json.loads(p.read_text(encoding="utf-8"))
-    except Exception:
-        return default
-
-
-def _local_fru_file() -> Path:
-    base = os.environ.get("XDG_CONFIG_HOME")
-    root = Path(base) if base else Path.home() / ".config"
-    return root / "openhmm" / "fru_local.json"
-
-
-def _support_search_url(*parts: str) -> str:
-    q = " ".join(p.strip() for p in parts if p and p.strip()).strip().replace(" ", "+")
-    return f"https://pcsupport.lenovo.com/us/en/search?query={q}&searchLocation=PSP_DOCS"
-
-
-def _write_json_private(path: Path, data: object) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    fd = os.open(str(path), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as f:
-            json.dump(data, f, ensure_ascii=False, indent=2)
-            f.write("\n")
-    except Exception:
-        try:
-            os.close(fd)
-        except Exception:
-            pass
-        raise
-    try:
-        os.chmod(path, 0o600)
-    except Exception:
-        pass
-
-
-def _parts_lookup_url() -> str:
-    return "https://pcsupport.lenovo.com/us/en/products"
-
-
-def load_fru_db() -> dict:
-    db = load_json("fru_db.json", {})
-    if not isinstance(db, dict):
-        db = {}
-    p = _local_fru_file()
-    try:
-        if p.is_file() and p.stat().st_size <= 2_000_000:
-            local = json.loads(p.read_text(encoding="utf-8"))
-            if isinstance(local, dict):
-                models = local.get("models") if isinstance(local.get("models"), dict) else local
-                if isinstance(models, dict):
-                    for k, v in models.items():
-                        if isinstance(k, str) and isinstance(v, dict):
-                            db[k] = v
-    except Exception:
-        pass
-    return db
-
-
 @app.get("/api/lang/<lang>")
 def api_lang(lang):
     lang = lang if lang in ("pl", "en") else "en"
-    return jsonify(load_json(f"{lang}.json", {}))
+    return jsonify(fru_store.load_json(f"{lang}.json", {}))
 
 
 @app.get("/api/hardware")
@@ -208,79 +151,9 @@ def api_diagnose():
     return jsonify(sys_reader.diagnose(d))
 
 
-def _localize_fru_entry(entry: dict, lang: str) -> dict:
-    lang = lang if lang in ("pl", "en") else "en"
-    localized = json.loads(json.dumps(entry))
-    for part in localized.get("parts", {}).values():
-        if not isinstance(part, dict):
-            continue
-        if lang == "en":
-            if part.get("desc_en"):
-                part["desc"] = part["desc_en"]
-            if part.get("steps_en"):
-                part["steps_localized"] = part["steps_en"]
-        else:
-            if part.get("desc_pl"):
-                part["desc"] = part["desc_pl"]
-            if part.get("steps"):
-                part["steps_localized"] = part["steps"]
-    return localized
-
-
-def _generic_fru_entry(model: str) -> dict:
-    m = (model or "Lenovo").strip()
-    is_thinkpad = "thinkpad" in m.lower()
-    brand = "ThinkPad" if is_thinkpad else "Lenovo"
-    support = _support_search_url(m)
-    parts_lookup = _parts_lookup_url()
-    return {
-        "fallback": True,
-        "status": "fallback",
-        "model": m,
-        "hmm_pdf": None,
-        "support_search": support,
-        "parts_lookup": parts_lookup,
-        "note_en": f"No exact FRU/HMM entry for '{m}' in local DB yet. Use Lenovo Support search with your exact model/MTM (from label or DMI) to find the official Hardware Maintenance Manual and FRU part numbers.",
-        "note_pl": f"Brak dokładnego wpisu FRU/HMM dla '{m}' w lokalnej bazie. Użyj wyszukiwarki Lenovo Support z dokładnym modelem/MTM (z etykiety lub DMI), aby znaleźć oficjalny Hardware Maintenance Manual i numery FRU.",
-        "parts": {
-            "official_support": {
-                "fru": "N/A",
-                "desc_en": f"{brand} support search (HMM/FRU by exact model/MTM)",
-                "desc_pl": f"Wyszukiwarka wsparcia {brand} (HMM/FRU po dokładnym modelu/MTM)",
-                "steps_en": [
-                    f"Open Lenovo Support and search for: {m}",
-                    "Check the product label / DMI for exact MTM (Machine Type Model).",
-                    "Download the Hardware Maintenance Manual (HMM) for your exact MTM.",
-                    "Use FRU numbers from HMM/parts lookup - do not guess by similar model name.",
-                ],
-                "steps": [
-                    f"Otwórz Lenovo Support i wyszukaj: {m}",
-                    "Sprawdź etykietę produktu / DMI, aby poznać dokładny MTM (Machine Type Model).",
-                    "Pobierz Hardware Maintenance Manual (HMM) dla dokładnego MTM.",
-                    "Używaj numerów FRU z HMM/parts lookup - nie zgaduj po podobnej nazwie modelu.",
-                ],
-            },
-            "battery": {
-                "fru": "N/A (model-specific)",
-                "desc_en": "Battery (FRU depends on exact MTM)",
-                "desc_pl": "Bateria (FRU zależy od dokładnego MTM)",
-                "steps_en": ["Power off, disconnect AC.", "Use HMM for your exact model before disassembly.", "Internal batteries require bottom cover removal; disconnect battery first."],
-                "steps": ["Wyłącz laptop, odłącz zasilacz.", "Użyj HMM dla dokładnego modelu przed rozkręceniem.", "Baterie wewnętrzne wymagają zdjęcia dolnej pokrywy; najpierw odłącz baterię."],
-            },
-            "ram_ssd_fan": {
-                "fru": "N/A (model-specific)",
-                "desc_en": "RAM / SSD / fan (common service parts)",
-                "desc_pl": "RAM / SSD / wentylator (typowe części serwisowe)",
-                "steps_en": ["Check HMM for screw map and connectors.", "Disconnect internal battery before service.", "Use correct FRU for fan/heatsink assembly."],
-                "steps": ["Sprawdź HMM: mapa śrub i złącz.", "Odłącz baterię wewnętrzną przed serwisem.", "Użyj właściwego FRU dla modułu wentylator/radiator."],
-            },
-        },
-    }
-
-
 @app.get("/api/fru/<path:model>")
 def api_fru(model):
-    db = load_fru_db()
+    db = fru_store.load_fru_db()
     entry = db.get(model)
     if not entry:
         # Try case-insensitive / prefix match to a known family (e.g. T480s -> T480).
@@ -314,7 +187,7 @@ def api_fru(model):
         if not entry:
             # Unknown model: return honest fallback (no fake FRU numbers) with clear status.
             lang = request.args.get("lang", "en")
-            localized = _localize_fru_entry(_generic_fru_entry(model), lang)
+            localized = fru_store.localize_fru_entry(fru_store.generic_fru_entry(model), lang)
             # Backward-compatible fields for older clients/scripts.
             localized["error"] = "model not in db"
             localized["models"] = list(db.keys())
@@ -323,7 +196,7 @@ def api_fru(model):
             localized["note"] = localized.get("note_pl" if (lang if lang in ("pl", "en") else "en") == "pl" else "note_en", "")
             return jsonify(localized), 404
     lang = request.args.get("lang", "en")
-    return jsonify(_localize_fru_entry(entry, lang))
+    return jsonify(fru_store.localize_fru_entry(entry, lang))
 
 
 @app.get("/api/readme/<lang>")
@@ -405,8 +278,8 @@ def api_my_machine_profile():
         "model": name,
         "product_code": code,
         "vendor": m.get("vendor"),
-        "support_search": _support_search_url(name, code),
-        "parts_lookup": _parts_lookup_url(),
+        "support_search": fru_store.support_search_url(name, code),
+        "parts_lookup": fru_store.parts_lookup_url(),
         "hmm_pdf": "",
         "notes": "Fill hmm_pdf and FRU numbers from the official HMM for your exact MTM. Do not guess part numbers.",
         "parts": {
@@ -442,12 +315,12 @@ def api_fru_local_save():
         name = m.get("model") or m.get("product_code") or "Unknown"
         code = m.get("product_code") or ""
         entry = {
-            "support_search": _support_search_url(name, code),
-            "parts_lookup": _parts_lookup_url(),
+            "support_search": fru_store.support_search_url(name, code),
+            "parts_lookup": fru_store.parts_lookup_url(),
             "hmm_pdf": "",
             "parts": {},
         }
-    p = _local_fru_file()
+    p = fru_store.local_fru_file()
     db = {}
     if p.is_file() and p.stat().st_size <= 2_000_000:
         try:
@@ -460,20 +333,20 @@ def api_fru_local_save():
     if model in db and not body.get("force"):
         return jsonify({"ok": False, "exists": True, "path": str(p), "model": model, "error": "entry already exists (use force=true to overwrite)"}), 409
     db[model] = entry
-    _write_json_private(p, db)
+    fru_store.write_json_private(p, db)
     return jsonify({"ok": True, "path": str(p), "model": model, "merged": True})
 
 
 @app.get("/api/profiles")
 def api_profiles():
-    return jsonify(load_json("profiles.json", {"profiles": []}))
+    return jsonify(fru_store.load_json("profiles.json", {"profiles": []}))
 
 
 @app.post("/api/can-i-run")
 def api_can_i_run():
     body = request.get_json(silent=True) or {}
     profile_id = body.get("profile_id")
-    profiles = load_json("profiles.json", {"profiles": []}).get("profiles", [])
+    profiles = fru_store.load_json("profiles.json", {"profiles": []}).get("profiles", [])
     profile = next((p for p in profiles if p.get("id") == profile_id), None)
     if not profile:
         return jsonify({"error": "profile not found"}), 404
